@@ -6,7 +6,7 @@
  * constant by the runner, so the ONLY thing that varies between modalities is
  * how the agent sees the app and acts on it — which is exactly what H9 tests.
  */
-import type { LLMProvider } from 'agentfootprint/llm-providers';
+import type { LLMProvider } from 'agentfootprint/providers';
 import type { DressShop } from '../../src/app/shop.js';
 import type { Dress } from '../../src/app/data.js';
 import type { BenchTask } from '../tasks.js';

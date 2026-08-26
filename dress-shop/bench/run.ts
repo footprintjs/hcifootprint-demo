@@ -13,8 +13,8 @@
  */
 import { mkdirSync, writeFileSync, appendFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import type { LLMProvider } from 'agentfootprint/llm-providers';
-import { anthropic } from 'agentfootprint/llm-providers';
+import type { LLMProvider } from 'agentfootprint/providers';
+import { anthropic } from 'agentfootprint/providers';
 import { loadDotEnv } from '../src/chatbot/env.js';
 import { taskById } from './tasks.js';
 import { createCountingProvider } from './token-provider.js';

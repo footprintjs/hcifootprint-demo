@@ -17,13 +17,13 @@
  *                                            assistant.confirm(approved) to resume
  */
 import { Agent, askHuman, defineTool, isPaused } from 'agentfootprint';
-import { anthropic, type LLMProvider } from 'agentfootprint/llm-providers';
+import { anthropic, type LLMProvider } from 'agentfootprint/providers';
 import { agentThinkingTrace } from 'agentfootprint/observe';
 import type { AttTrace } from 'agentfootprint/observe';
 import { toolChoiceRecorder } from 'agentfootprint/observe';
 import type { ToolChoiceRecorderHandle } from 'agentfootprint/observe';
 import type { Embedder } from 'agentfootprint/memory';
-import { explainChoice, snippetUnits, type AttributionUnit, type ChoiceExplanation } from 'agentfootprint/debug';
+import { explainChoice, snippetUnits, type AttributionUnit, type ChoiceExplanation } from 'agentfootprint/observe';
 import type { Session } from 'hcifootprint';
 import type { AppMcp } from '../agent-layer/mcp-bridge.js';
 
@@ -299,7 +299,7 @@ export function createAssistant(session: Session, appMcp: AppMcp, options?: Assi
   let lastTask = '';
 
   // Captures each run's reasoning as an AgentThinkingUI trace — attached to the
-  // agent below via .recorder(). It maps agentfootprint's emit stream (llm/tool/
+  // agent below via .watch(). It maps agentfootprint's emit stream (llm/tool/
   // thinking beats) straight into atui's Trace shape; no adapter needed.
   const think = agentThinkingTrace({ agent: 'Maison Stylist', model: MODEL, asker: 'you' });
   // SEMANTIC tool-choice scoring — only when an embedder is configured. Ranks
@@ -411,8 +411,8 @@ export function createAssistant(session: Session, appMcp: AppMcp, options?: Assi
   })
     .system(SYSTEM)
     .maxIterations(options?.maxIterations ?? 16)
-    .recorder(think);
-  if (choice) agentBuilder = agentBuilder.recorder(choice);
+    .watch(think);
+  if (choice) agentBuilder = agentBuilder.watch(choice);
   for (const tool of tools) agentBuilder = agentBuilder.tool(tool);
   const agent = agentBuilder.build();
 
