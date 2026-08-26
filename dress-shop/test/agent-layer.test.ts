@@ -47,7 +47,7 @@ describe('the agent layer attaches to the untouched app', () => {
     await flush();
     expect(session.node).toBe('product');
 
-    expect(session.commitSkill('purchase', { source: 'agent' })).toMatchObject({ ok: true });
+    expect(session.commitJourney('purchase', { source: 'agent' })).toMatchObject({ ok: true });
     session.fire('product.add-to-cart', { source: 'agent' });
     await flush();
     expect(shop.state.cart).toHaveLength(1); // the REAL app changed
@@ -60,7 +60,7 @@ describe('the agent layer attaches to the untouched app', () => {
     await flush();
     expect(shop.state.lastOrder?.id).toBe('ord-1');
     expect(shop.state.cart).toHaveLength(0);
-    expect(session.leaveSkill()!.status).toBe('completed');
+    expect(session.leaveJourney()!.status).toBe('completed');
   });
 
   it('guards mirror the app’s own invariants: the agent cannot place an order with an empty cart', () => {

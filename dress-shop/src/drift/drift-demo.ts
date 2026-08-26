@@ -46,8 +46,8 @@ async function main(): Promise<void> {
   console.log(rule('② AFTER AN APP CHANGE — the graph drifted'));
   const drifted = checkGraph(driftedDressShopGraph(), { initialState: PROJECTED_INITIAL });
   console.log(drifted.summary.split('\n').slice(1).join('\n')); // skip the title line
-  console.log(`\n  Skills still feasible: ${drifted.skills.filter((s) => s.feasible).map((s) => s.id).join(', ') || '(none)'}`);
-  console.log(`  Skills that can no longer finish: ${drifted.skills.filter((s) => !s.feasible).map((s) => s.id).join(', ') || '(none)'}`);
+  console.log(`\n  Skills still feasible: ${drifted.journeys.filter((s) => s.feasible).map((s) => s.id).join(', ') || '(none)'}`);
+  console.log(`  Skills that can no longer finish: ${drifted.journeys.filter((s) => !s.feasible).map((s) => s.id).join(', ') || '(none)'}`);
 
   // ── 3. Behavioral drift — a handler no longer matches its declared effect ────
   console.log(rule('③ BEHAVIORAL DRIFT — a handler no longer does what the graph declares'));

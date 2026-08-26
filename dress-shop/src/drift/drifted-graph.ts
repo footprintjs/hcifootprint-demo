@@ -28,13 +28,13 @@ export function driftedDressShopGraph() {
     pages: {
       home: {
         route: '/',
-        tools: {
+        actions: {
           'browse-dresses': { does: 'Browse the dress catalog', binding: link('Shop dresses'), goTo: 'catalog' },
         },
       },
       catalog: {
         route: '/dresses',
-        tools: {
+        actions: {
           'search-dresses': {
             does: 'Search dresses by name or color',
             binding: { kind: 'element', locator: { role: 'searchbox', name: 'Search' }, actuation: 'type' },
@@ -75,7 +75,7 @@ export function driftedDressShopGraph() {
       },
       product: {
         route: '/dresses/:id',
-        tools: {
+        actions: {
           'add-to-cart': {
             does: 'Add the open dress to the cart',
             binding: btn('Add to cart'),
@@ -86,7 +86,7 @@ export function driftedDressShopGraph() {
       },
       cart: {
         route: '/cart',
-        tools: {
+        actions: {
           'proceed-to-checkout': {
             does: 'Proceed to checkout',
             binding: btn('Checkout'),
@@ -97,7 +97,7 @@ export function driftedDressShopGraph() {
       },
       checkout: {
         route: '/checkout',
-        tools: {
+        actions: {
           'place-order': {
             does: 'Place the order for everything in the cart',
             binding: btn('Place order'),
@@ -115,7 +115,7 @@ export function driftedDressShopGraph() {
       },
       orders: {
         route: '/orders',
-        tools: {
+        actions: {
           'check-order-status': {
             does: 'Look up the status of one order',
             binding: btn('Check status'),
@@ -133,13 +133,13 @@ export function driftedDressShopGraph() {
       // DRIFT 2 (page): the app removed the wishlist link, but the graph kept the page — nothing navigates here.
       wishlist: {
         route: '/wishlist',
-        tools: {
+        actions: {
           'clear-wishlist': { does: 'Clear the wishlist', binding: btn('Clear'), writes: ['wishlistCount'] },
         },
       },
     },
 
-    tools: {
+    actions: {
       'go-to-cart': { does: 'Open the shopping cart', binding: link('Cart'), on: ['catalog', 'product'], goTo: 'cart' },
       'view-orders': {
         does: 'Open your past orders',
@@ -150,7 +150,7 @@ export function driftedDressShopGraph() {
       },
     },
 
-    skills: {
+    journeys: {
       'find-dress': {
         does: 'Find a dress: search the catalog, optionally filter by color, open one',
         steps: ['search-dresses', 'filter-by-color', 'view-dress'],

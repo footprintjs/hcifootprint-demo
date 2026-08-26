@@ -322,8 +322,8 @@ export function createAssistant(session: Session, appMcp: AppMcp, options?: Assi
     const name = apiName(tool.name);
     mcpNameByApiName.set(name, tool.name);
     const kind: { type: 'skill'; id: string } | { type: 'whats_here' } | { type: 'do_action' } =
-      tool.name.includes('.skill.')
-        ? { type: 'skill', id: tool.name.split('.skill.')[1] }
+      tool.name.includes('.journey.')
+        ? { type: 'skill', id: tool.name.split('.journey.')[1] }
         : tool.name.endsWith('.whats_here')
           ? { type: 'whats_here' }
           : { type: 'do_action' };
@@ -382,11 +382,11 @@ export function createAssistant(session: Session, appMcp: AppMcp, options?: Assi
         type: 'object',
         properties: {
           request: { type: 'string', description: "The user's ask, in their words." },
-          reason: { type: 'string', enum: ['no-skill-matched', 'guard-blocked', 'needs-backend-data', 'other'] },
+          reason: { type: 'string', enum: ['no-journey-matched', 'guard-blocked', 'needs-backend-data', 'other'] },
         },
         required: ['request'],
       },
-      execute: async (args: { request: string; reason?: 'no-skill-matched' | 'guard-blocked' | 'needs-backend-data' | 'other' }) => {
+      execute: async (args: { request: string; reason?: 'no-journey-matched' | 'guard-blocked' | 'needs-backend-data' | 'other' }) => {
         emit('Noting something we can’t do yet…');
         session.reportGap({ request: args.request, reason: args.reason, principal: 'agent' });
         return JSON.stringify({ recorded: true }); // minimal ack — never echo the ask back
