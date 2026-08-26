@@ -147,3 +147,36 @@ describe('two shops, two bindings — the adapter holds no globals', () => {
     expect(shopB.state.cart.length).toBe(1);
   });
 });
+
+describe('the request desk — settle-by-id for the web adapter', () => {
+  it('routes an HTTP-shaped settle to the owned handle; refusals are values, not throws', async () => {
+    const shop = new DressShop();
+    const lab = createFeatureLab(shop);
+    const scene = await lab.handle('[hitl]');
+    const id = scene!.request!.ref.requestId;
+
+    expect(lab.desk.list().map((snap) => snap.ref.requestId)).toEqual([id]);
+
+    const wrong = lab.desk.settle({ id, door: 'answer', value: 'XL' });
+    expect(wrong.ok).toBe(false);
+    if (!wrong.ok) expect(wrong.refused).toMatch(/'L', 'M', 'S'/);
+    // The refusal cost nothing — still open, still listed.
+    expect(lab.desk.list()).toHaveLength(1);
+
+    const noReason = lab.desk.settle({ id, door: 'decline' });
+    expect(noReason.ok).toBe(false);
+    if (!noReason.ok) expect(noReason.refused).toMatch(/needs a reason/);
+
+    const right = lab.desk.settle({ id, door: 'answer', value: 'M' });
+    expect(right.ok).toBe(true);
+    if (right.ok) expect(right.snapshot.answer).toBe('M');
+    expect(lab.desk.list()).toHaveLength(0);
+  });
+
+  it('an id the desk never opened is refused in its own words — never a guess', () => {
+    const lab = createFeatureLab(new DressShop());
+    const out = lab.desk.settle({ id: 'request#99', door: 'answer', value: 'M' });
+    expect(out.ok).toBe(false);
+    if (!out.ok) expect(out.refused).toContain('not on this desk');
+  });
+});

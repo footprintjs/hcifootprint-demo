@@ -175,6 +175,14 @@ export const PAGE = /* html */ `<!doctype html>
   .confirm .q{margin-bottom:10px}
   .confirm button{margin:0 5px;padding:8px 18px;border-radius:10px;border:0;cursor:pointer;font:600 14px var(--sans)}
   .yes{background:#1e9e5a;color:#fff}.no{background:#efe7e0;color:var(--ink)}
+  .request{align-self:stretch;background:#fff;border:1px solid var(--wine);border-radius:15px;padding:14px;font-size:14px;box-shadow:var(--shadow-sm)}
+  .request .q{margin-bottom:10px;text-align:center}
+  .request .choices{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+  .request .choices button{padding:8px 18px;border-radius:10px;border:0;cursor:pointer;font:600 14px var(--sans);background:var(--wine);color:#fff}
+  .request .doors{display:flex;gap:6px;align-items:center}
+  .request .doors input{flex:1;padding:7px 10px;border-radius:9px;border:1px solid var(--line);font:13px var(--sans)}
+  .request .doors button{padding:7px 12px;border-radius:9px;border:0;cursor:pointer;font:600 13px var(--sans);background:#efe7e0;color:var(--ink)}
+  .request .refusal{margin-top:9px;padding:8px 10px;border-radius:9px;background:#fdf3ee;border:1px solid var(--gold);font-size:12.5px;color:var(--wine)}
   form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--card)}
   #m{flex:1;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:inherit;color:inherit;outline:none}
   #m:focus{border-color:var(--wine)}
@@ -420,9 +428,62 @@ setInterval(async function(){
       $('whereami').textContent='you are on: '+v.node+' (v'+v.version+')';
       $('gapcount').textContent='gap ledger: '+v.gaps+' row'+(v.gaps===1?'':'s'); }
   }catch(e){}
+  pollRequests();
 }, 1400);
 
+/* ── the HITL request panel ──
+   One box per OPEN request. A wrong answer is not an error path: the
+   library's refusal (naming the offered list) renders inside the box and
+   the box stays — the request is still open, the real answer still lands. */
+var shownRequests={};
+function renderRequest(r){
+  if(shownRequests[r.requestId]) return;
+  if($('modal').hidden) openModal();
+  var box=el('div','request'); shownRequests[r.requestId]=box;
+  box.appendChild(el('div','q',r.question));
+  var choices=el('div','choices');
+  (r.offered||[]).forEach(function(choice){
+    var b=el('button',null,choice.label||choice.value);
+    b.onclick=function(){ settleRequest(r.requestId,{door:'answer',value:choice.value},box); };
+    choices.appendChild(b);
+  });
+  box.appendChild(choices);
+  var doors=el('div','doors');
+  var why=document.createElement('input'); why.placeholder='a reason — required to decline or withdraw';
+  var dec=el('button',null,'Decline'), wd=el('button',null,'Withdraw');
+  dec.onclick=function(){ settleRequest(r.requestId,{door:'decline',reason:why.value},box); };
+  wd.onclick=function(){ settleRequest(r.requestId,{door:'withdraw',reason:why.value},box); };
+  doors.append(why,dec,wd); box.appendChild(doors);
+  $('log').appendChild(box); $('log').scrollTop=1e9;
+}
+async function settleRequest(id,how,box){
+  var out=await post('/api/request/settle',Object.assign({id:id},how));
+  if(out.ok){
+    box.remove(); delete shownRequests[id];
+    var snap=out.snapshot;
+    add('sys','✓ request '+id+' settled: '+snap.state+(snap.answer!==undefined?" — '"+snap.answer+"'":''));
+    return;
+  }
+  var old=box.querySelector('.refusal'); if(old) old.remove();
+  box.appendChild(el('div','refusal',out.refused));
+  $('log').scrollTop=1e9;
+}
+async function pollRequests(){
+  try{
+    var data=await (await fetch('/api/requests')).json();
+    var openIds={};
+    (data.open||[]).forEach(function(snap){
+      openIds[snap.ref.requestId]=true;
+      renderRequest({requestId:snap.ref.requestId,question:snap.question,offered:snap.offered});
+    });
+    Object.keys(shownRequests).forEach(function(id){
+      if(!openIds[id]){ shownRequests[id].remove(); delete shownRequests[id]; }
+    });
+  }catch(e){}
+}
+
 /* ── assistant popup ── */
+
 function openModal(){ $('modal').hidden=false; $('fab').hidden=true; unread=false; setTimeout(function(){ $('m').focus(); },50); $('log').scrollTop=1e9; }
 function closeModal(){ $('modal').hidden=true; $('fab').hidden=false; }
 $('fab').onclick=openModal; $('mx').onclick=closeModal;
@@ -453,6 +514,12 @@ function renderTurn(turn){
     $('log').appendChild(box); $('log').scrollTop=1e9;
     var answer=async function(ok){ box.remove(); add('sys', ok?'✔ approved':'✘ declined'); renderTurn(await withStatus(function(){ return post('/api/confirm',{approved:ok}); })); refresh(); };
     yes.onclick=function(){ answer(true); }; no.onclick=function(){ answer(false); }; return;
+  }
+  if(turn.type==='lab'){
+    // Feature-lab bracket output — the record of a REAL run, line by line.
+    (turn.lines||[]).forEach(function(line){ add('sys',line); });
+    if(turn.request){ renderRequest(turn.request); }
+    return;
   }
   add('bot',turn.text);
   var dbg=el('button','dbgbtn','🐛 See the thinking'); dbg.onclick=openDebugger; $('log').appendChild(dbg); $('log').scrollTop=1e9;

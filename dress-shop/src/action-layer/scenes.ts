@@ -22,6 +22,7 @@ import type {
 } from 'hcifootprint';
 import type { DressShop } from '../app/shop.js';
 import { bindShopActions, type BoundShop } from './bind.js';
+import { ShopRequestDesk } from './request-desk.js';
 
 export interface SceneResult {
   readonly lines: readonly string[];
@@ -36,6 +37,8 @@ export interface FeatureLab {
   handle(line: string): Promise<SceneResult | undefined>;
   readonly enabled: boolean;
   readonly bound: BoundShop;
+  /** The web adapter's requestId → handle map (see request-desk.ts). */
+  readonly desk: ShopRequestDesk;
 }
 
 const HELP: readonly string[] = [
@@ -74,6 +77,7 @@ function formatManifest(manifest: ActionPlanManifest): string[] {
 
 export function createFeatureLab(shop: DressShop): FeatureLab {
   const bound = bindShopActions(shop);
+  const desk = new ShopRequestDesk(bound.runtime);
   let enabled = process.env['HCI_LAB'] !== '0';
   let lastRequest: InputRequestHandle | undefined;
 
@@ -106,12 +110,12 @@ export function createFeatureLab(shop: DressShop): FeatureLab {
       // stock for red dresses right now — never a hard-coded list.
       const inStock = shop.search('red');
       const sizes = [...new Set(inStock.map((dress) => dress.size))].sort();
-      const request = bound.runtime.requestInput({
+      const request = desk.track(bound.runtime.requestInput({
         question: `Red dresses come in ${sizes.join('/')} — which size should I put in the cart?`,
         of: 'dress.size',
         from: 'user',
         offered: sizes,
-      });
+      }));
       lastRequest = request;
       const routed = request.snapshot().surfaces.map((s) => s.surface);
       return {
@@ -217,12 +221,12 @@ export function createFeatureLab(shop: DressShop): FeatureLab {
     }
 
     if (command === 'channel gap') {
-      const request = bound.runtime.requestInput({
+      const request = desk.track(bound.runtime.requestInput({
         question: 'Should this order be gift-wrapped?',
         of: 'gift.wrap',
         from: 'user',
         offered: ['yes', 'no'],
-      });
+      }));
       const routed = request.snapshot().surfaces;
       request.withdraw('demo over — the point was the gap record');
       const gaps = bound.runtime.channelGaps();
@@ -247,6 +251,7 @@ export function createFeatureLab(shop: DressShop): FeatureLab {
       return enabled;
     },
     bound,
+    desk,
     handle(line: string): Promise<SceneResult | undefined> {
       const match = /^\[(.+)\]$/.exec(line.trim());
       if (match === null) return Promise.resolve(undefined);

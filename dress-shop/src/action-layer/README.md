@@ -65,5 +65,24 @@ prints the real record, so triggering the feature IS checking it:
   why, at a step boundary, with the remaining steps legible as
   never-reached.
 
+## The web front-end (`npm run serve`)
+
+The browser storefront speaks the same brackets — type `[hitl]` into the
+assistant chat. An open request renders as a **panel in the chat**: one
+button per offered value, plus a reason field for Decline / Withdraw.
+Click-paths and the plumbing behind them:
+
+- `GET /api/requests` — the still-open requests (the page polls this, so
+  a request opened from the CLI or a scene shows up in the browser too).
+- `POST /api/request/settle` `{ id, door, value?, reason? }` — routed by
+  `request-desk.ts`. Settling is HANDLE-owned in the library (possession
+  is the capability, the same law as surface retirement); a browser only
+  holds the requestId, so the adapter keeps the requestId → handle map.
+  That map is an app-layer responsibility on purpose — not a library door.
+- A refusal comes back as a 200 with the library's teaching sentence and
+  renders inside the panel; the panel stays, because the request is still
+  open. The wrong click costs nothing; the right one still lands.
+
 The same scenes are pinned as tests in `test/action-binding.test.ts` —
-the chat and the suite run the identical code path (`lab.handle`).
+the chat and the suite run the identical code path (`lab.handle`), and
+the desk's settle-by-id flow is pinned there too.

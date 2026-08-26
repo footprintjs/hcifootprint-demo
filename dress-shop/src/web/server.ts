@@ -21,6 +21,7 @@ import { makeEmbedder } from '../agent-layer/embedder.js';
 import { checkGraph } from 'hcifootprint/testing';
 import { dressShopGraph } from '../agent-layer/graph.js';
 import { driftedDressShopGraph } from '../drift/drifted-graph.js';
+import { createFeatureLab } from '../action-layer/scenes.js';
 import { loadDotEnv } from '../chatbot/env.js';
 import { createAssistant } from '../chatbot/assistant.js';
 import type { TurnResult } from '../chatbot/assistant.js';
@@ -63,6 +64,9 @@ interface Live {
   session: ReturnType<typeof connectShop>;
   appMcp: Awaited<ReturnType<typeof connectOverMcp>>;
   assistant: ReturnType<typeof createAssistant>;
+  /** The action-protocol feature lab + its request desk — fresh per session,
+   *  like everything else here (a session is cheap; nothing resets in place). */
+  lab: ReturnType<typeof createFeatureLab>;
 }
 
 async function buildLive(): Promise<Live> {
@@ -76,7 +80,7 @@ async function buildLive(): Promise<Live> {
       if (activity.length > 24) activity.shift();
     },
   });
-  return { shop, session, appMcp, assistant };
+  return { shop, session, appMcp, assistant, lab: createFeatureLab(shop) };
 }
 
 let live = await buildLive();
@@ -114,7 +118,7 @@ function send(res: http.ServerResponse, status: number, body: unknown, type = 'a
 const server = http.createServer((req, res) => {
   void (async () => {
     try {
-      const { shop, session, assistant } = live; // the current instance for this request
+      const { shop, session, assistant, lab } = live; // the current instance for this request
       if (req.method === 'GET' && req.url === '/') {
         return send(res, 200, PAGE, 'text/html; charset=utf-8');
       }
@@ -279,10 +283,42 @@ const server = http.createServer((req, res) => {
         // Polled by the dock while a turn is in flight — the latest line is shown live.
         return send(res, 200, { active: turnActive, steps: activity });
       }
+      if (req.method === 'GET' && req.url === '/api/requests') {
+        // The still-open input requests — the page's HITL panel polls this.
+        return send(res, 200, { open: lab.desk.list() });
+      }
+      if (req.method === 'POST' && req.url === '/api/request/settle') {
+        // Settle one request from the browser. The desk routes the id back to
+        // the handle it owns; a refusal (unoffered answer, missing reason) is
+        // a 200 with the library's teaching sentence — content, not an error.
+        const { id, door, value, reason } = (await readBody(req)) as {
+          id?: string;
+          door?: string;
+          value?: string;
+          reason?: string;
+        };
+        if (typeof id !== 'string' || (door !== 'answer' && door !== 'decline' && door !== 'withdraw')) {
+          return send(res, 400, { ok: false, refused: 'settle needs { id, door: answer|decline|withdraw }' });
+        }
+        return send(res, 200, lab.desk.settle({ id, door, value, reason }));
+      }
       if (req.method === 'POST' && req.url === '/api/chat') {
         const { message } = await readBody(req);
         if (typeof message !== 'string' || !message.trim()) {
           return send(res, 400, { error: 'message required' });
+        }
+        // Bracket commands are the feature lab's, handled BEFORE the model —
+        // they are demo triggers, not conversation, and cost no tokens.
+        const scene = await lab.handle(message);
+        if (scene !== undefined) {
+          const opened = scene.request?.snapshot();
+          return send(res, 200, {
+            type: 'lab',
+            lines: scene.lines,
+            request: opened
+              ? { requestId: opened.ref.requestId, question: opened.question, offered: opened.offered, state: opened.state }
+              : null,
+          });
         }
         return send(res, 200, turnToJSON(await withActivity(() => assistant.send(message))));
       }
