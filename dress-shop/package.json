@@ -15,7 +15,16 @@
     "bench:pilot": "tsx bench/run.ts",
     "bench:report": "tsx bench/report.ts",
     "bench:scale": "tsx bench/scale.ts",
-    "bench:scale-report": "tsx bench/scale-report.ts"
+    "bench:scale-report": "tsx bench/scale-report.ts",
+    "bench:manifest": "tsx bench/manifest.ts",
+    "bench:verify-manifest": "tsx bench/verify-manifest.ts",
+    "bench:drift": "tsx bench/drift/run-drift.ts",
+    "bench:drift-report": "tsx bench/drift/drift-report.ts",
+    "bench:ablation": "tsx bench/run.ts --ablation",
+    "bench:ablation-grid": "tsx bench/ablation/run-ablation.ts",
+    "bench:ablation-score": "tsx bench/ablation/score.ts",
+    "bench:repcost": "tsx bench/representation-cost.ts",
+    "bench:repcost-report": "tsx bench/representation-report.ts"
   },
   "engines": {
     "node": ">=20"

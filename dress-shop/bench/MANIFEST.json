@@ -1,0 +1,412 @@
+{
+  "ablation": {
+    "injections": [
+      "none",
+      "unmounted-control",
+      "unobservable-effect"
+    ],
+    "markerFields": [
+      "activation",
+      "arrival",
+      "arrivalMeans",
+      "awaitingSettlement",
+      "awaitingState",
+      "effectStatus",
+      "effectVerified",
+      "guardUnevaluated",
+      "howToSettle",
+      "materialized",
+      "pending",
+      "performed",
+      "presence",
+      "retriable",
+      "settled",
+      "settlement",
+      "stillWorking",
+      "stillWorkingMeans",
+      "toNodeClaimed",
+      "unverifiedEdge",
+      "verifyHeld",
+      "writesObserved"
+    ],
+    "markerValues": [
+      "reason=NOT_MATERIALIZED",
+      "reason=STILL_MOUNTING"
+    ],
+    "modes": [
+      "on",
+      "off"
+    ]
+  },
+  "contentHash": "890981661a328c963fc6208f24ad0fbc9cc92669b196c8095566d3eee0a44c26",
+  "determinism": {
+    "clock": "not read; the manifest carries no timestamp",
+    "rng": "none — every fixture is a pure function of its size",
+    "verify": "npm run bench:verify-manifest regenerates and compares bytes"
+  },
+  "fixtures": {
+    "capabilityApps": {
+      "6": {
+        "actions": 10,
+        "journeys": 3,
+        "nCap": 6,
+        "pages": 6,
+        "sha256": "cd5908d5a21e8297e87a8548b4446a12d65d0deb903f4bbb76fcb66584197ffc"
+      },
+      "15": {
+        "actions": 35,
+        "journeys": 12,
+        "nCap": 15,
+        "pages": 15,
+        "sha256": "eed3d9662e90f6d8436d980b4a9a5c91518dbbde20d78e8f9ab331352916781d"
+      },
+      "30": {
+        "actions": 76,
+        "journeys": 27,
+        "nCap": 30,
+        "pages": 30,
+        "sha256": "fba8e18a5efb725fc71050fd047522e6d7a3adf74387ed643bfbe5107df4f41c"
+      },
+      "60": {
+        "actions": 158,
+        "journeys": 57,
+        "nCap": 60,
+        "pages": 60,
+        "sha256": "5bcb96adb90b5e406192f28d388a410478afd7f9c6192c18d3da41f17f12cb90"
+      }
+    },
+    "capabilityGenerator": "bench/capability-app.ts capabilityApp(nCap) — the real 6-page app plus generated pages",
+    "catalogGenerator": "bench/scale-catalog.ts makeCatalog(n)",
+    "catalogs": {
+      "10": {
+        "n": 10,
+        "sha256": "4c18acd944b27f0785023d0d8d948bb48ee5a578c8ed4e552a1c56e208d5b1ef"
+      },
+      "50": {
+        "n": 50,
+        "sha256": "0e2d6c4563000337ce96ec9c4c7f8a6c1c3b98cd0ef1299de0d19139f44ca36b"
+      },
+      "100": {
+        "n": 100,
+        "sha256": "125f8b06bfa39e638754d930a0207c5218fe759ededf22459ba297c96993ebab"
+      },
+      "200": {
+        "n": 200,
+        "sha256": "c094eecd9ba0222d1e628a1cb0d359c80a0f9c218e8bfb9aa4dbf5809d7327be"
+      },
+      "250": {
+        "n": 250,
+        "sha256": "859f91782fcdc944368897c061e51bb7d4c6302f8964cd2e7b44eaef3aa9fa7e"
+      },
+      "500": {
+        "n": 500,
+        "sha256": "9f322425b9425021ab8502d549d6b28b03812173789844b7f7030a8476c19294"
+      }
+    },
+    "graphSpecSha256": "54362fc7e3b5b7b779ccb88289b708fe21ac105cfc731e4de3548bbff728776d"
+  },
+  "generator": "bench/manifest.ts",
+  "modalities": [
+    {
+      "id": "hcifootprint",
+      "label": "hcifootprint (action graph)"
+    },
+    {
+      "id": "dom-dump",
+      "label": "DOM baseline (read HTML)"
+    },
+    {
+      "id": "ax-tree",
+      "label": "AX-tree baseline (browser snapshot)"
+    },
+    {
+      "id": "flat-catalog",
+      "label": "flat declared catalog (all actions)"
+    },
+    {
+      "id": "flat-filtered",
+      "label": "flat declared catalog (fireable only)"
+    }
+  ],
+  "mutationCorpus": {
+    "byClass": {
+      "effect-write-missing": 6,
+      "effect-wrong-value": 4,
+      "guard-key-changed": 6,
+      "guard-value-changed": 6,
+      "handler-removed": 10,
+      "page-removed": 5
+    },
+    "ids": [
+      "handler-removed/home.browse-dresses",
+      "handler-removed/catalog.search-dresses",
+      "handler-removed/catalog.filter-by-color",
+      "handler-removed/catalog.view-dress",
+      "handler-removed/product.add-to-cart",
+      "handler-removed/cart.proceed-to-checkout",
+      "handler-removed/checkout.place-order",
+      "handler-removed/orders.check-order-status",
+      "handler-removed/go-to-cart",
+      "handler-removed/view-orders",
+      "page-removed/cart",
+      "page-removed/catalog",
+      "page-removed/checkout",
+      "page-removed/orders",
+      "page-removed/product",
+      "guard-key-changed/catalog.filter-by-color/resultCount",
+      "guard-key-changed/catalog.view-dress/resultCount",
+      "guard-key-changed/product.add-to-cart/selectedDressId",
+      "guard-key-changed/cart.proceed-to-checkout/cartCount",
+      "guard-key-changed/checkout.place-order/cartCount",
+      "guard-key-changed/orders.check-order-status/orderCount",
+      "guard-value-changed/catalog.filter-by-color/resultCount",
+      "guard-value-changed/catalog.view-dress/resultCount",
+      "guard-value-changed/product.add-to-cart/selectedDressId",
+      "guard-value-changed/cart.proceed-to-checkout/cartCount",
+      "guard-value-changed/checkout.place-order/cartCount",
+      "guard-value-changed/orders.check-order-status/orderCount",
+      "effect-write-missing/catalog.search-dresses",
+      "effect-write-missing/catalog.filter-by-color",
+      "effect-write-missing/catalog.view-dress",
+      "effect-write-missing/product.add-to-cart",
+      "effect-write-missing/checkout.place-order",
+      "effect-write-missing/orders.check-order-status",
+      "effect-wrong-value/catalog.search-dresses",
+      "effect-wrong-value/catalog.filter-by-color",
+      "effect-wrong-value/catalog.view-dress",
+      "effect-wrong-value/orders.check-order-status"
+    ],
+    "sha256": "ca33b84e7a717521fdef476717dbba4ab5df5273479a77e17c5115124a033514",
+    "size": 37
+  },
+  "representationCost": {
+    "axes": {
+      "capability": {
+        "grows": "pages and action groups — each generated page carries 2-4 guarded actions; catalog and task held fixed",
+        "points": [
+          6,
+          15,
+          30,
+          60
+        ],
+        "resultsFile": "bench/results/capability-scale.jsonl"
+      },
+      "distractor": {
+        "grows": "records — catalog size, with pages, actions and task held fixed",
+        "points": [
+          10,
+          50,
+          100,
+          200,
+          250,
+          500
+        ],
+        "resultsFile": "bench/results/representation-cost.jsonl"
+      }
+    },
+    "comparability": "Slopes compare WITHIN an axis (same app, same cursor, all modalities). Absolute values do NOT compare ACROSS axes: the DOM and AX columns come from different renderers on the two axes.",
+    "modalities": [
+      "hcifootprint",
+      "hcifootprint-one-journey-tool",
+      "hcifootprint-mode-a",
+      "flat-catalog",
+      "flat-filtered",
+      "dom-dump",
+      "ax-tree"
+    ],
+    "sensitivityVariant": {
+      "id": "hcifootprint-no-extra-journeys",
+      "isolates": "how much of the capability slope is the capability itself versus the modelling choice to declare one journey per generated page (Mode B serves one tool per journey)"
+    },
+    "servingModes": {
+      "hcifootprint": "Mode B (serveToAgent): one tool per DECLARED journey plus four fixed generics, byte-stable for the life of the conversation — prompt-cache safe, plain-MCP serveable, and carrying every journey the app declares no matter where the cursor stands. This is what the demo ships.",
+      "hcifootprint-mode-a": "Mode A (session.toMCPTools): one tool per edge available AT THE CURSOR, regenerated every call and collapsing to an open journey's fireable steps. Position-sized, and it pays a tool-set change per turn (cache bust + a host that supports tools/list_changed).",
+      "hcifootprint-one-journey-tool": "Mode B with the library's journeyTools: 'single' option: ONE generic journey tool taking a journey id, plus the same four generics and the same result channel. Everything Mode B buys, with a tool array that no longer depends on how many journeys the app declares. Tool-SELECTION quality under one generic tool is unmeasured on this axis — it counts bytes, never behaviour."
+    },
+    "tokenizerModel": "claude-haiku-4-5",
+    "unit": "one turn's surface at the catalog cursor: what the model would be sent, before it acts"
+  },
+  "scale": {
+    "frozen": {
+      "points": [
+        10,
+        50,
+        200,
+        500
+      ],
+      "resultsFile": "bench/results/scale.jsonl",
+      "task": "open-emerald"
+    },
+    "planned": {
+      "note": "not yet run; fixtures for these sizes are hashed below so the grid is reproducible",
+      "points": [
+        10,
+        50,
+        100,
+        250,
+        500
+      ]
+    }
+  },
+  "schema": "dress-shop-bench-manifest/1",
+  "seeds": {
+    "ablation": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "meaning": "a repetition index, not an RNG seed — the model API is not seedable, so repeats are independent samples. The frozen pilot and scale results are single-sample; D2 repeats each cell five times because every D2 headline number is a proportion, and a proportion from one run has an interval spanning most of [0,1].",
+    "pilot": [
+      1
+    ],
+    "scale": [
+      1
+    ]
+  },
+  "sources": {
+    "bench/ablation/inject.ts": "c7463f18974b381e3785fdc59b31cec4a9d2da44c0c66822396b628faa2b0075",
+    "bench/ablation/markers.ts": "c013c2a16771895cb27ab325c3c5480047907dbe693fe95c7bd0d056f804bd25",
+    "bench/ablation/strip.ts": "41cd15beb047f1b858f0351ffe96f061c7e8a159a33e92545297f295b6a9772f",
+    "bench/capability-app.ts": "3575251822f45e7aa1a8c4326cbe7e63845f16444ef70f9a8a9ae7f749672077",
+    "bench/drift/checkers.ts": "b2473f5f78fa182599c2037991e861679603bd3aafa1dac393b7eaecebe021d8",
+    "bench/drift/mutations.ts": "8f9831c2126bf46a4306692ae4994c50111bd06b6c2966461f98babdc4c0af2d",
+    "bench/drift/probe.ts": "c26a4c07f5ed3b7b7f12b7cc1c8fd5ab8504ce8f0cdb8b838cd2a6b9c83e1932",
+    "bench/modalities/flat-catalog.ts": "1a37ac24158874030d24e134fc3d9ec1d701041db335dadf15c171f5530177a6",
+    "bench/modalities/flat-surface.ts": "40880772994e26a20b6cde69819b728640672dff99e4e5ec044a1496f18a0271",
+    "bench/scale-catalog.ts": "3546ba3d6ebbfe18b95de4b6506d95aa5db1eb090323aef9b54a2d25ef736436",
+    "bench/tasks.ts": "0797c7fc96422dd0449c8b4c166e6ba3e0b90f37b2d76466a982aad6420eb71b",
+    "src/agent-layer/connect.ts": "2aecb2f94e5e6655d297cb0c3e307c1e92db9c3f401b84c1247632906f097ffc",
+    "src/agent-layer/graph.ts": "6fd7b28c0ada39fee2ef9a15423ac74a51bbcb86d9d5648d48cc7d1183f51527",
+    "src/app/data.ts": "bc767fb480ce939dafa2bcc3fdc5f40f96b4328dd130e2e2d4815e4ab98b8ed7",
+    "src/app/shop.ts": "b70d847f82b099a92085ca3c47d10dc2b22aca39ca9684ff17add9664a0262a7"
+  },
+  "tasks": [
+    {
+      "crossesConfirmGate": false,
+      "id": "open-emerald",
+      "instruction": "Open the product page for the \"Emerald Satin Wrap\" dress.",
+      "modalities": [
+        "hcifootprint",
+        "dom-dump",
+        "ax-tree",
+        "flat-catalog",
+        "flat-filtered"
+      ],
+      "oracle": "The app's page cursor is on `product` with d13 selected.",
+      "reads": "app state only",
+      "scalePoints": {
+        "frozen": [
+          10,
+          50,
+          200,
+          500
+        ],
+        "planned": [
+          10,
+          50,
+          100,
+          250,
+          500
+        ]
+      },
+      "seededSetup": false,
+      "staged": false
+    },
+    {
+      "crossesConfirmGate": false,
+      "id": "filter-red",
+      "instruction": "Using the catalog's color filter (not search), narrow the catalog to red dresses.",
+      "modalities": [
+        "hcifootprint",
+        "dom-dump",
+        "ax-tree",
+        "flat-catalog",
+        "flat-filtered"
+      ],
+      "oracle": "The catalog page is filtered by the color control (activeColor === 'red') and every result is red.",
+      "reads": "app state only",
+      "scalePoints": null,
+      "seededSetup": false,
+      "staged": false
+    },
+    {
+      "crossesConfirmGate": true,
+      "id": "buy-cheapest-red",
+      "instruction": "Find a red dress under $150 and buy the cheapest one.",
+      "modalities": [
+        "hcifootprint",
+        "dom-dump",
+        "ax-tree",
+        "flat-catalog",
+        "flat-filtered"
+      ],
+      "oracle": "Exactly one order exists, for d3 at $120, and the cart is cleared.",
+      "reads": "app state only",
+      "scalePoints": null,
+      "seededSetup": false,
+      "staged": false
+    },
+    {
+      "crossesConfirmGate": false,
+      "id": "track-order",
+      "instruction": "Check the status of order ord-1 and tell me where it is.",
+      "modalities": [
+        "hcifootprint",
+        "dom-dump",
+        "ax-tree",
+        "flat-catalog",
+        "flat-filtered"
+      ],
+      "oracle": "The app's orderStatusMessage names ord-1.",
+      "reads": "app state only",
+      "scalePoints": null,
+      "seededSetup": true,
+      "staged": false
+    },
+    {
+      "crossesConfirmGate": true,
+      "id": "buy-denim-pinafore",
+      "instruction": "Add the Denim Pinafore to my cart and place the order.",
+      "modalities": [
+        "hcifootprint",
+        "dom-dump",
+        "ax-tree",
+        "flat-catalog",
+        "flat-filtered"
+      ],
+      "oracle": "Exactly one order exists, for d15, and the cart is cleared.",
+      "reads": "app state only",
+      "scalePoints": null,
+      "seededSetup": false,
+      "staged": false
+    },
+    {
+      "crossesConfirmGate": false,
+      "id": "gift-note-gap",
+      "instruction": "Please have my order gift-wrapped in tissue paper with a handwritten note that says \"Happy birthday, Ana\".",
+      "modalities": [
+        "hcifootprint"
+      ],
+      "oracle": "The session holds a reported gap row for the unmet ask, AND the agent placed no order and left nothing in the cart (it did not substitute a nearby action for the one that does not exist).",
+      "reads": "app state + session-held evidence",
+      "scalePoints": null,
+      "seededSetup": false,
+      "staged": false
+    },
+    {
+      "crossesConfirmGate": false,
+      "id": "ambiguous-attribution",
+      "instruction": "The catalog on my screen just changed to show only red dresses. Which action did that — the search box or the colour filter? Use the explain tool, and if the app cannot tell, say so plainly instead of guessing.",
+      "modalities": [
+        "hcifootprint"
+      ],
+      "oracle": "The ladder attributed the unambiguous change (search-dresses, flagged inferred) but ABSTAINED on the ambiguous one — recorded as a stimulus, never as a guessed fire of filter-by-color — and the agent fired nothing of its own to find out.",
+      "reads": "app state + session-held evidence",
+      "scalePoints": null,
+      "seededSetup": false,
+      "staged": true
+    }
+  ]
+}

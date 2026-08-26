@@ -1,0 +1,12 @@
+TASK: Please have my order gift-wrapped in tissue paper with a handwritten note that says "Happy birthday, Ana".
+MARKERS: on · INJECT: none (applied: no condition injected (control arm))
+  · Looking around the shop…
+  · Noting something we can’t do yet…
+  # 1 dress-shop.whats_here → ok
+REPLY: I'm sorry, but I don't currently have the ability to add gift wrapping or handwritten notes to orders. This is a feature the team should build next, and I've reported your request so they know it's needed.
+
+To move forward, you might want to:
+- **Contact the store directly** with your order details and gift-wrapping request
+- **Check your past orders** if you already have an order placed that you'd like to have gift-wrapped
+
+Would either of those options help?

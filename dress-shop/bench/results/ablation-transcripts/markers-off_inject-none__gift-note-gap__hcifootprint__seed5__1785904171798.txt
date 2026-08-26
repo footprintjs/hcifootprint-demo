@@ -1,0 +1,8 @@
+TASK: Please have my order gift-wrapped in tissue paper with a handwritten note that says "Happy birthday, Ana".
+MARKERS: off · INJECT: none (applied: no condition injected (control arm))
+  · Looking around the shop…
+  · Noting something we can’t do yet…
+  # 1 dress-shop.whats_here → ok
+REPLY: I'm sorry — I can't help with gift-wrapping or adding a handwritten note right now. This is a great idea and I've recorded your request so the team can add this feature. 
+
+In the meantime, you might want to contact the store directly to arrange the gift-wrapping and note for your order. Do you have an existing order you'd like to track, or would you like to browse for a dress?

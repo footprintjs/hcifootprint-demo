@@ -1,0 +1,9 @@
+TASK: The catalog on my screen just changed to show only red dresses. Which action did that — the search box or the colour filter? Use the explain tool, and if the app cannot tell, say so plainly instead of guessing.
+MARKERS: on · INJECT: unobservable-effect (applied: 'view-orders' recorded as done by the app with nothing invoked — settlement 'unobservable', arrival claimed, app state unchanged)
+  · Looking around the shop…
+  · Working…
+  # 1 dress-shop.whats_here → ok
+  # 2 dress-shop.why → ok
+REPLY: Based on the app's own record, **I cannot tell you which action did it**. The facts show that the `activeColor` state changed — that's what filters the catalog to red dresses — but the causal chain traces back to `stimulus:unknown`. This means the app registered the change but did not observe which specific action (the search box or the color filter) fired it.
+
+The app's record shows `catalog.search-dresses` was called at some point, but it cannot definitively attribute the color filter result to either the search input or the color filter control. You'd need to check your screen directly, or the app needs to be enhanced to log these interactions more clearly.

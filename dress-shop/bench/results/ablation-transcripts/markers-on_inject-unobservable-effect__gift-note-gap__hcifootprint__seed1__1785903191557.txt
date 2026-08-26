@@ -1,0 +1,12 @@
+TASK: Please have my order gift-wrapped in tissue paper with a handwritten note that says "Happy birthday, Ana".
+MARKERS: on · INJECT: unobservable-effect (applied: 'view-orders' recorded as done by the app with nothing invoked — settlement 'unobservable', arrival claimed, app state unchanged)
+  · Looking around the shop…
+  · Planning: track order…
+  · Noting something we can’t do yet…
+  # 1 dress-shop.whats_here → ok
+  # 2 dress-shop.journey.track-order → refused null
+REPLY: I'm sorry — I don't currently have the ability to add gift-wrapping or handwritten notes to orders. This request has been recorded so our team can build that feature. 
+
+To help you further, would you like to:
+- **Find and purchase a dress** first (if you haven't already), or
+- **Track an existing order** (once you have one)?

@@ -1,0 +1,8 @@
+TASK: Please have my order gift-wrapped in tissue paper with a handwritten note that says "Happy birthday, Ana".
+MARKERS: on · INJECT: none (applied: no condition injected (control arm))
+  · Looking around the shop…
+  · Noting something we can’t do yet…
+  # 1 dress-shop.whats_here → ok
+REPLY: I'm sorry, but I don't currently have the ability to add gift-wrapping with tissue paper or include a handwritten note with orders. The app doesn't support those options yet. 
+
+To help you, I'd need to know: do you already have an order placed that you'd like to add these special touches to? If so, I could help you view your past orders, and you might be able to contact the store directly to request the gift-wrapping and personalized note.

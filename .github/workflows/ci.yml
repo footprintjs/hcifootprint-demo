@@ -81,3 +81,19 @@ jobs:
       - name: Test
         working-directory: hcifootprint-demo/dress-shop
         run: npm test
+
+      # The scenario lock is a gate, not a report: if the committed manifest no
+      # longer describes the repository, the benchmark's inputs moved and any
+      # published number is keyed to a scenario nobody can rebuild. Free — it
+      # reads source and hashes it, and calls nothing.
+      - name: Verify the scenario lock
+        working-directory: hcifootprint-demo/dress-shop
+        run: npm run bench:verify-manifest
+
+      # The drift study is deterministic and model-free, so CI can run the whole
+      # thing and republish the table. Also free.
+      - name: Drift study (D3)
+        working-directory: hcifootprint-demo/dress-shop
+        run: |
+          npm run bench:drift
+          npm run bench:drift-report

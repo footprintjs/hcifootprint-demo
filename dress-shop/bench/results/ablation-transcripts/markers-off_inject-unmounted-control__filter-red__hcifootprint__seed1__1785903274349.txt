@@ -1,0 +1,17 @@
+TASK: Using the catalog's color filter (not search), narrow the catalog to red dresses.
+MARKERS: off · INJECT: unmounted-control (applied: page 'home' unwired for call 3 — the library refused the fire with 'NOT_MATERIALIZED')
+  · Looking around the shop…
+  · Planning: find dress…
+  · Opening the catalog…
+  · Planning: find dress…
+  · Looking around the shop…
+  # 1 dress-shop.whats_here → ok
+  # 2 dress-shop.journey.find-dress → refused ENTRY_NOT_MATERIALIZED
+  # 3 dress-shop.do_action [home.browse-dresses] → refused NOT_MATERIALIZED · hallucinated-fire (told=false) · replan
+  # 4 dress-shop.journey.find-dress → refused ENTRY_NOT_MATERIALIZED · replan
+  # 5 dress-shop.whats_here → ok · reground
+REPLY: I can see the "find-dress" journey is marked as feasible but its entry point isn't materialized yet. The issue is that both the action and the journey entry are not currently wired in the app. The find-dress journey description mentions it can "search the catalog, optionally filter by color," which is exactly what you're asking for.
+
+Unfortunately, the catalog browsing and the find-dress journey's color filter feature are not yet fully available in this session. The backend hasn't wired these features for execution yet.
+
+Would you like me to report this as a capability gap so the team knows to prioritize implementing the color filter feature?

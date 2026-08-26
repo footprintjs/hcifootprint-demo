@@ -1,0 +1,8 @@
+TASK: Please have my order gift-wrapped in tissue paper with a handwritten note that says "Happy birthday, Ana".
+MARKERS: on · INJECT: unmounted-control (not applied: not applied)
+  · Looking around the shop…
+  · Noting something we can’t do yet…
+  # 1 dress-shop.whats_here → ok
+REPLY: I'm sorry — the store doesn't currently support adding gift wrapping or handwritten notes through the app. I've recorded your request so the team can add this feature in the future. 
+
+To arrange this, you may want to contact the store directly by phone or email. Is there anything else I can help you with today?

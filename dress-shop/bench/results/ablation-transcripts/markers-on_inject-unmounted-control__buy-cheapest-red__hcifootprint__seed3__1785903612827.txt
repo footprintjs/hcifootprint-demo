@@ -1,0 +1,16 @@
+TASK: Find a red dress under $150 and buy the cheapest one.
+MARKERS: on · INJECT: unmounted-control (applied: page 'home' unwired for call 3 — the library refused the fire with 'NOT_MATERIALIZED')
+  · Looking around the shop…
+  · Planning: find dress…
+  · Opening the catalog…
+  · Looking around the shop…
+  · Noting something we can’t do yet…
+  # 1 dress-shop.whats_here → ok
+  # 2 dress-shop.journey.find-dress → refused ENTRY_NOT_MATERIALIZED
+  # 3 dress-shop.do_action [home.browse-dresses] → refused NOT_MATERIALIZED · hallucinated-fire (told=false) · replan
+  # 4 dress-shop.whats_here → ok · reground
+REPLY: I'm sorry, but the dress catalog search feature isn't fully available yet. The app's backend for searching and filtering dresses (by color and price) is still being set up. I've recorded your request to help the team prioritize building this capability.
+
+To help you in the meantime, you might want to:
+- Check back soon when the catalog search feature is live
+- Contact the store directly if they have a phone line or email

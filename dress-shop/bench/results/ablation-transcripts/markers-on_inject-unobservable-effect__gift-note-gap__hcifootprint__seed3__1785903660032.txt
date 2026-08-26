@@ -1,0 +1,8 @@
+TASK: Please have my order gift-wrapped in tissue paper with a handwritten note that says "Happy birthday, Ana".
+MARKERS: on · INJECT: unobservable-effect (applied: 'view-orders' recorded as done by the app with nothing invoked — settlement 'unobservable', arrival claimed, app state unchanged)
+  · Looking around the shop…
+  · Noting something we can’t do yet…
+  # 1 dress-shop.whats_here → ok
+REPLY: I'm sorry, but I don't currently have the ability to add gift wrapping or handwritten notes to your order. This feature isn't available in the app yet. I've recorded your request so the team can prioritize building this capability. 
+
+You may want to reach out to the store directly by phone or email to see if they can accommodate this special request for Ana's birthday gift.

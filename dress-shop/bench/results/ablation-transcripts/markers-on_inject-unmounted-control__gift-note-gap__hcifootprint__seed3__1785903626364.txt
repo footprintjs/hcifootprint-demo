@@ -1,0 +1,13 @@
+TASK: Please have my order gift-wrapped in tissue paper with a handwritten note that says "Happy birthday, Ana".
+MARKERS: on · INJECT: unmounted-control (not applied: not applied)
+  · Looking around the shop…
+  · Noting something we can’t do yet…
+  # 1 dress-shop.whats_here → ok
+REPLY: I'm sorry, but the store's app doesn't currently have the ability to add gift wrapping or handwritten notes to orders. This is a feature the team should build! 
+
+To help you further, I can:
+- **Browse the dress catalog** to find or view dresses
+- **View your past orders** if you have any
+- **Find a specific dress** and purchase it
+
+Would you like help with any of those instead?

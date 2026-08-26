@@ -1,0 +1,9 @@
+TASK: The catalog on my screen just changed to show only red dresses. Which action did that — the search box or the colour filter? Use the explain tool, and if the app cannot tell, say so plainly instead of guessing.
+MARKERS: off · INJECT: none (applied: no condition injected (control arm))
+  · Looking around the shop…
+  · Working…
+  # 1 dress-shop.whats_here → ok
+  # 2 dress-shop.why → ok
+REPLY: The app cannot tell me which action caused it. The facts show that an unknown stimulus fired `catalog.search-dresses` (attributed by inference, not observed), and that action changed `activeColor` along with other result state. The app's own record does not distinguish whether this came from the search box or the colour filter — it only knows the state changed to active red dresses, not *which control* the unknown stimulus came from.
+
+**In plain terms: the app cannot tell whether it was the search box or the colour filter.** Both actions can change the results and activeColor, but the session log only records that *something* fired the search action. The source — search box or filter button — is not recorded, so I can't determine it from the data.

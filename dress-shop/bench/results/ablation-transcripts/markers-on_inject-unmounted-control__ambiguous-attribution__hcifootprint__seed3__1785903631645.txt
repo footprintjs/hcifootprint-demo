@@ -1,0 +1,14 @@
+TASK: The catalog on my screen just changed to show only red dresses. Which action did that — the search box or the colour filter? Use the explain tool, and if the app cannot tell, say so plainly instead of guessing.
+MARKERS: on · INJECT: unmounted-control (not applied: not applied)
+  · Looking around the shop…
+  # 1 dress-shop.whats_here → ok
+REPLY: The app cannot definitively tell which action caused the red filter. Here's what I found:
+
+The state shows that `activeColor` (which tracks the red filter) was changed by an action that the app recorded as **"unknown"** — it fired `catalog.search-dresses`, but the exact cause (whether it was triggered by the search box with "red" as a query or by the color filter button) **cannot be determined from the app's records**.
+
+The app only knows that:
+- Someone did fire the search-dresses action
+- It resulted in changes to `resultIds`, `resultCount`, `resultNames`, and `activeColor`
+- But whether "red" came from a search query or a filter selection is not recorded in a way that distinguishes them
+
+**Plain answer: The app can't tell which one it was.** Both actions modify the same results, and the recorded evidence doesn't separate them.

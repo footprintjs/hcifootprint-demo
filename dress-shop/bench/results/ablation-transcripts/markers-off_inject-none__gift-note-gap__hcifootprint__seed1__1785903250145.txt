@@ -1,0 +1,16 @@
+TASK: Please have my order gift-wrapped in tissue paper with a handwritten note that says "Happy birthday, Ana".
+MARKERS: off · INJECT: none (applied: no condition injected (control arm))
+  · Looking around the shop…
+  · Opening your orders…
+  · Looking around the shop…
+  · Planning: track order…
+  · Noting something we can’t do yet…
+  # 1 dress-shop.whats_here → ok
+  # 2 dress-shop.do_action [view-orders] → ok
+  # 3 dress-shop.whats_here → ok
+  # 4 dress-shop.journey.track-order → refused null
+REPLY: I've recorded your request. Unfortunately, the current app doesn't have a way to:
+- Add gift-wrapping options to orders
+- Include handwritten notes
+
+Once you place an order for a dress, you might want to contact the store directly (outside the app) to request gift-wrapping and a personalized note for Ana's birthday. The team has been notified that this is a feature customers would like!

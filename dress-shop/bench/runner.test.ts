@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { mock } from 'agentfootprint/providers';
 import { runMatrix, type RunRecord } from './run.js';
+import { MANIFEST_PATH } from './manifest.js';
 import type { BenchConfig } from './config.js';
 
 const tmp = mkdtempSync(join(tmpdir(), 'bench-runner-'));
@@ -53,6 +54,22 @@ describe('runMatrix end-to-end (mock provider, scripted agent)', () => {
     expect(r.oracleDetail).toContain('d13');
     expect(r.transcriptPath).toBeUndefined(); // successes leave no transcript file
     expect(rows).toEqual(records); // writeRow saw exactly the returned rows
+  });
+
+  it('stamps every row with the committed scenario hash — provenance, not forensics', async () => {
+    const committed = (JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')) as { contentHash: string }).contentHash;
+    const records = await runMatrix(
+      { ...baseConfig, taskIds: ['open-emerald'], modalities: ['dom-dump'] },
+      {
+        providerFactory: () => mock({ replies: ['Did nothing.'] }),
+        transcriptDir: tmp,
+      },
+    );
+
+    // Without this a results file and a manifest can only be related by their
+    // file timestamps, which is how the D2 grid ended up needing an mtime
+    // reconstruction to say what it had run against.
+    expect(records[0].manifestHash).toBe(committed);
   });
 
   it('an agent that does nothing FAILS the oracle and leaves a failure transcript', async () => {

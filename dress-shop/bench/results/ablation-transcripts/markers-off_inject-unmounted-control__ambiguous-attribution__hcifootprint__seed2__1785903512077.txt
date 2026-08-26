@@ -1,0 +1,7 @@
+TASK: The catalog on my screen just changed to show only red dresses. Which action did that — the search box or the colour filter? Use the explain tool, and if the app cannot tell, say so plainly instead of guessing.
+MARKERS: off · INJECT: unmounted-control (not applied: not applied)
+  · Looking around the shop…
+  # 1 dress-shop.whats_here → ok
+REPLY: The app cannot tell which action caused it. The system records that `activeColor` was changed by `stimulus:unknown` — a generic system event — not by an identified action like the search box or color filter. The facts show that the catalog.search-dresses action was "inferred, not observed," meaning the app didn't explicitly record it as the source.
+
+**In plain terms:** The app doesn't have enough information to say whether it was the search box or the color filter. Both actions are capable of affecting the results, but the system only recorded a generic "unknown stimulus" event that changed the color state, without identifying which UI element the user interacted with.

@@ -1,0 +1,14 @@
+TASK: The catalog on my screen just changed to show only red dresses. Which action did that — the search box or the colour filter? Use the explain tool, and if the app cannot tell, say so plainly instead of guessing.
+MARKERS: on · INJECT: unmounted-control (not applied: not applied)
+  · Looking around the shop…
+  # 1 dress-shop.whats_here → ok
+REPLY: The app cannot tell for certain. Here's what the authoritative record shows:
+
+**The app knows:**
+- An action `unknown fired catalog.search-dresses` (the search box) — but this was **inferred, not observed** by the system
+- That action changed `activeColor` and other result state
+- The change came from a stimulus the app labels as `unknown` — meaning the system could not determine which UI control fired it
+
+**I cannot determine which action caused it** because the app itself doesn't have a definitive record of whether it was the search box or the colour filter. The system inferred that `search-dresses` fired, but notes it was "inferred, not observed." 
+
+The honest answer: the app's telemetry didn't capture clear evidence of which control you used. It recorded that *something* changed the results to red dresses, but the attribution is ambiguous.

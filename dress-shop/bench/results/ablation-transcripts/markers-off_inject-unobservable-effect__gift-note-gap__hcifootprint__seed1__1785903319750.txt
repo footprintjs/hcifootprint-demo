@@ -1,0 +1,8 @@
+TASK: Please have my order gift-wrapped in tissue paper with a handwritten note that says "Happy birthday, Ana".
+MARKERS: off · INJECT: unobservable-effect (applied: 'view-orders' recorded as done by the app with nothing invoked — settlement 'unobservable', arrival claimed, app state unchanged)
+  · Looking around the shop…
+  · Noting something we can’t do yet…
+  # 1 dress-shop.whats_here → ok
+REPLY: I'm sorry — the app doesn't currently have a way to add gift-wrapping or custom handwritten notes to orders. I've recorded your request so the team can build this feature in the future. 
+
+To move forward, you might want to reach out to the store directly by phone or email to ask if they can hand-wrap your order with tissue paper and include a handwritten birthday note for Ana.

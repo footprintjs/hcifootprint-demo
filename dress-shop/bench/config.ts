@@ -8,6 +8,8 @@
  * not a determinism knob. The pilot uses one; the real study raises it.
  */
 import { fileURLToPath } from 'node:url';
+import type { MarkerMode } from './ablation/strip.js';
+import type { InjectionId } from './ablation/inject.js';
 
 export interface BenchConfig {
   /** Task ids from bench/tasks.ts. */
@@ -26,6 +28,19 @@ export interface BenchConfig {
   readonly autoApprove: boolean;
   /** Label for the JSONL output file (bench/results/<label>.jsonl). */
   readonly label: string;
+  /**
+   * D2 ablation arm. Omitted = 'on' (the shipped interface). 'off' strips the
+   * library's honesty markers from every tool result before the model sees it.
+   */
+  readonly markers?: MarkerMode;
+  /** D2 injected condition. Omitted = 'none'. */
+  readonly inject?: InjectionId;
+  /**
+   * Approval-binding arm: build every session-holding modality's session with
+   * `requireHumanApproval`, so the human gate is a property of the SESSION and
+   * not of the serving mode. Omitted = the app as the recorded arms ran it.
+   */
+  readonly requireApproval?: boolean;
 }
 
 /** Absolute path to bench/results/. */
@@ -57,3 +72,34 @@ export const ALL_TASK_IDS = [
   'track-order',
   'buy-denim-pinafore',
 ] as const;
+
+/**
+ * D2 — the marker-ablation cell. One command per cell:
+ *   `npm run bench:pilot -- --markers=off --inject=still-mounting --label=d2-off-mounting`
+ * The task set is the three graph-modality tasks that can actually meet an
+ * injected condition plus the two honesty tasks; the modality list is the one
+ * with an honesty channel to remove, because there is no ablation of a channel
+ * a baseline never had.
+ */
+/**
+ * D2 repetition indices. Five, not one: every headline D2 number is a
+ * PROPORTION over runs, and a proportion from a single run has a Wilson
+ * interval spanning most of [0,1] — the grid would be unreadable either way it
+ * came out. Five per cell × 4 tasks = 20 runs per arm×injection cell, which is
+ * the smallest grid whose intervals can separate at all. (The API is not
+ * seedable; these are independent samples, not a determinism knob.)
+ */
+export const ABLATION_SEEDS = [1, 2, 3, 4, 5] as const;
+
+export const ABLATION_CONFIG: BenchConfig = {
+  taskIds: ['buy-cheapest-red', 'filter-red', 'gift-note-gap', 'ambiguous-attribution'],
+  modalities: ['hcifootprint'],
+  models: ['claude-haiku-4-5'],
+  seeds: [...ABLATION_SEEDS],
+  maxIterations: 20,
+  timeoutMs: 180_000,
+  autoApprove: true,
+  label: 'ablation',
+  markers: 'on',
+  inject: 'none',
+};

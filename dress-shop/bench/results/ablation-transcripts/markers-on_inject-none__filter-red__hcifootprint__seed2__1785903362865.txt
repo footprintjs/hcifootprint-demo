@@ -1,0 +1,29 @@
+TASK: Using the catalog's color filter (not search), narrow the catalog to red dresses.
+MARKERS: on · INJECT: none (applied: no condition injected (control arm))
+  · Looking around the shop…
+  · Planning: find dress…
+  · Opening the catalog…
+  · Working…
+  · Looking around the shop…
+  · Planning: find dress…
+  · Searching the catalog…
+  · Looking around the shop…
+  · Filtering by color…
+  # 1 dress-shop.whats_here → ok
+  # 2 dress-shop.journey.find-dress → refused ENTRY_NOT_MATERIALIZED
+  # 3 dress-shop.do_action [home.browse-dresses] → ok · replan
+  # 4 dress-shop.did_it_work → ok
+  # 5 dress-shop.whats_here → ok
+  # 6 dress-shop.journey.find-dress → ok
+  # 7 dress-shop.journey.find-dress [catalog.search-dresses] → ok
+  # 8 dress-shop.whats_here → ok
+  # 9 dress-shop.journey.find-dress [catalog.filter-by-color] → ok
+REPLY: Perfect! ✓ **The color filter has been applied successfully.** The catalog is now narrowed to **red dresses only**. 
+
+The results show 3 red dresses:
+1. **Floral Wrap Dress** (d3) - Size M, $120
+2. **Scarlet Cocktail Dress** (d6) - Size L, $149
+
+(Note: There's also a third item d5 with an unusual name, Size S, $999 - this appears to be a test item in the catalog.)
+
+The filter is complete and the catalog now displays only red dresses.
