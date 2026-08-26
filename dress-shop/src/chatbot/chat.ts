@@ -4,11 +4,46 @@
  * server via ./assistant.ts. Run: npm run chat (reads .env for ANTHROPIC_API_KEY).
  */
 import readline from 'node:readline/promises';
+import type { InputRequestHandle } from 'hcifootprint';
 import { DressShop } from '../app/shop.js';
 import { connectShop } from '../agent-layer/connect.js';
 import { connectOverMcp } from '../agent-layer/mcp-bridge.js';
+import { createFeatureLab } from '../action-layer/scenes.js';
 import { loadDotEnv } from './env.js';
 import { createAssistant } from './assistant.js';
+
+/**
+ * The HITL request loop: the chat hands the conversation to a live request
+ * until it settles. A wrong answer is NOT an error path — the library's
+ * refusal (naming the offered list) is printed and the request stays open,
+ * so the next line can still be the real answer.
+ */
+async function runRequestLoop(
+  rl: readline.Interface,
+  request: InputRequestHandle,
+): Promise<void> {
+  while (request.snapshot().state === 'open') {
+    const { question, offered } = request.snapshot();
+    const values = offered.map((choice) => choice.value).join('/');
+    const line = (
+      await rl.question(`request> ${question} [${values}] (or: decline <why> / withdraw <why>) `)
+    ).trim();
+    if (!line) continue;
+    try {
+      if (line.startsWith('decline')) {
+        request.decline('user', line.slice('decline'.length).trim());
+      } else if (line.startsWith('withdraw')) {
+        request.withdraw(line.slice('withdraw'.length).trim());
+      } else {
+        request.answer(line, 'user');
+      }
+    } catch (refusal) {
+      console.log(`  [refused: ${refusal instanceof Error ? refusal.message : String(refusal)}]`);
+    }
+  }
+  const settled = request.snapshot();
+  console.log(`  [request ${settled.ref.requestId} settled: ${settled.state}${settled.answer !== undefined ? ` — '${settled.answer}'` : ''}]`);
+}
 
 loadDotEnv();
 
@@ -18,15 +53,25 @@ async function main(): Promise<void> {
   const assistant = createAssistant(session, await connectOverMcp(session)); // driven over MCP
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 
+  const lab = createFeatureLab(shop);
+
   session.onGap((gap) =>
     console.log(`  [gap ledger: ${gap.kind} ${gap.rejectionReason ?? gap.reason ?? ''}]`),
   );
-  console.log('dress-shop assistant — chat normally; /state /brief /gaps /quit are local.\n');
+  console.log(
+    'dress-shop assistant — chat normally; /state /brief /gaps /quit are local; [features] opens the action-protocol lab.\n',
+  );
 
   for (;;) {
     const line = (await rl.question('you> ')).trim();
     if (!line) continue;
     if (line === '/quit') break;
+    const scene = await lab.handle(line);
+    if (scene !== undefined) {
+      for (const text of scene.lines) console.log(text);
+      if (scene.request !== undefined) await runRequestLoop(rl, scene.request);
+      continue;
+    }
     if (line === '/state') {
       console.log(JSON.stringify(session.state(), null, 2));
       continue;
