@@ -12,7 +12,7 @@
  * total tool_use blocks the model emitted across the run. Both are read from
  * the provider's own responses, so the two modalities are counted the same way.
  */
-import type { LLMChunk, LLMProvider, LLMResponse } from 'agentfootprint/llm-providers';
+import type { LLMChunk, LLMProvider, LLMResponse } from 'agentfootprint/providers';
 
 export interface CallRecord {
   readonly inputTokens: number;

@@ -1,6 +1,6 @@
 /**
  * The embedding model for the SEMANTIC tool-choice strategy — now sourced from
- * agentfootprint's ready-made embedders (agentfootprint/embedders). All three
+ * agentfootprint's ready-made embedders (agentfootprint/providers). All three
  * ship in the library; the heavy ones are OPTIONAL peer deps you install only if
  * you use them:
  *
@@ -12,7 +12,7 @@
  * With none of these, the debugger's "LLM" strategy (the model scoring each tool
  * from its own reasoning) still works with just the Anthropic key.
  */
-import { openaiEmbedder, localEmbedder, staticEmbedder } from 'agentfootprint/embedders';
+import { openaiEmbedder, localEmbedder, staticEmbedder } from 'agentfootprint/providers';
 import type { Embedder } from 'agentfootprint/memory';
 
 export function makeEmbedder(): Embedder | null {

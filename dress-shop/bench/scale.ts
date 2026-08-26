@@ -20,7 +20,7 @@
  */
 import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { anthropic } from 'agentfootprint/llm-providers';
+import { anthropic } from 'agentfootprint/providers';
 import { chromium } from 'playwright-core';
 import { loadDotEnv } from '../src/chatbot/env.js';
 import { DressShop } from '../src/app/shop.js';

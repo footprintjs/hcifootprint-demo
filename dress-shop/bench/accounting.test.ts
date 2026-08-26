@@ -9,7 +9,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createCountingProvider, sumCalls } from './token-provider.js';
 import { aggregateByModality, aggregateByTaskModality, formatReport, latestPerCell, median, readRecords } from './report.js';
 import type { RunRecord } from './run.js';
-import type { LLMProvider } from 'agentfootprint/llm-providers';
+import type { LLMProvider } from 'agentfootprint/providers';
 
 const tmp = mkdtempSync(join(tmpdir(), 'bench-accounting-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));

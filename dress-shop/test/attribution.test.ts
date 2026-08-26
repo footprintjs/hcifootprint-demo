@@ -5,8 +5,8 @@
  * PROCEDURAL pick (whats_here) is caused by a system-prompt rule, not the task.
  */
 import { describe, expect, it } from 'vitest';
-import { attributeChoice, explainChoice, snippetUnits, type ChoiceExplanation } from 'agentfootprint/debug';
-import { staticEmbedder } from 'agentfootprint/embedders';
+import { attributeChoice, explainChoice, snippetUnits, type ChoiceExplanation } from 'agentfootprint/observe';
+import { staticEmbedder } from 'agentfootprint/providers';
 import { descriptionEssence, systemRuleUnits, toWhyAttribution, unwrapResult } from '../src/chatbot/assistant.js';
 
 describe('systemRuleUnits — parsing the system prompt into rules', () => {
