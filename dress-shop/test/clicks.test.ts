@@ -43,6 +43,19 @@ describe("a person's press beside the one list", () => {
     expect(noted.state.orders).toHaveLength(1);
   });
 
+  it('is over in the list when it changes nothing, too', async () => {
+    const shop = new DressShop();
+    const session = connectShop(shop);
+    const { trail } = openOneList(shop, session, async () => false);
+    shop.browseCatalog();
+    for (const query of ['red', 'red', 'nothing like that', 'nothing like that']) {
+      notePress(session, 'search', { query });
+      shop.search(query);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect(trail.steps().flatMap(({ by, ended }) => (by.kind === 'user' ? [ended] : []))).toEqual(['done', 'done', 'done', 'done']);
+  });
+
   it('stands in the list as the one of a person', async () => {
     const shop = new DressShop();
     const session = connectShop(shop);

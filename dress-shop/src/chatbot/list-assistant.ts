@@ -10,9 +10,10 @@ import { MODEL } from './claude.js';
 import { agentOnList } from './list-agent.js';
 
 const reply = (text: string): TurnResult => ({ type: 'reply', text });
+const asks = (summary: string): TurnResult => ({ type: 'confirm', question: { affordanceId: '', summary } });
 
 export function createListAssistant(open: (askPerson: AskPerson) => OneList, provider: LLMProvider) {
-  let question: ((yes: boolean) => void) | undefined;
+  let question: { readonly summary: string; readonly answer: (yes: boolean) => void } | undefined;
   let running: Promise<TurnResult> | undefined;
   let waiting = new AbortController();
   let tell: (turn: TurnResult) => void = () => undefined;
@@ -21,8 +22,8 @@ export function createListAssistant(open: (askPerson: AskPerson) => OneList, pro
   const list = open(
     (summary) =>
       new Promise((answer) => {
-        question = answer;
-        tell({ type: 'confirm', question: { affordanceId: '', summary } });
+        question = { summary, answer };
+        tell(asks(summary));
       }),
   );
   const thinking = agentThinkingTrace({ agent: 'Maison Stylist', model: MODEL, asker: 'you' });
@@ -61,9 +62,11 @@ export function createListAssistant(open: (askPerson: AskPerson) => OneList, pro
       running = talk((task = message), waiting.signal);
       return next();
     },
-    async confirm(yes: boolean): Promise<TurnResult> {
-      const answer = question;
-      if (!answer) return reply('Nothing was waiting for a yes.');
+    /** @param toWhat The question as the person has read it. A yes counts for no other one, such as a later one with another price. */
+    async confirm(yes: boolean, toWhat?: string): Promise<TurnResult> {
+      if (!question) return reply('Nothing was waiting for a yes.');
+      const { summary, answer } = question;
+      if (summary !== toWhat) return asks(summary);
       question = undefined;
       const soon = next();
       answer(yes);

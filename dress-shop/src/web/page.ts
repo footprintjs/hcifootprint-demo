@@ -512,7 +512,7 @@ function renderTurn(turn){
     var box=el('div','confirm'); box.appendChild(el('div','q',turn.summary));
     var yes=el('button','yes','Approve'), no=el('button','no','Decline'); box.append(yes,no);
     $('log').appendChild(box); $('log').scrollTop=1e9;
-    var answer=async function(ok){ box.remove(); add('sys', ok?'✔ approved':'✘ declined'); renderTurn(await withStatus(function(){ return post('/api/confirm',{approved:ok}); })); refresh(); };
+    var answer=async function(ok){ box.remove(); add('sys', ok?'✔ approved':'✘ declined'); renderTurn(await withStatus(function(){ return post('/api/confirm',{approved:ok,question:turn.summary}); })); refresh(); };
     yes.onclick=function(){ answer(true); }; no.onclick=function(){ answer(false); }; return;
   }
   if(turn.type==='lab'){
@@ -527,6 +527,7 @@ function renderTurn(turn){
 }
 $('f').onsubmit=async function(e){
   e.preventDefault(); var msg=$('m').value.trim(); if(!msg) return; $('m').value='';
+  $('log').querySelectorAll('.confirm').forEach(function(old){ old.remove(); }); // whoever writes in place of a yes has not said yes
   add('user',msg); var turn=await withStatus(function(){ return post('/api/chat',{message:msg}); });
   renderTurn(turn); refresh();
 };

@@ -27,7 +27,8 @@ npm run chat        # commit 3: the assistant
 # confirm> Place the order for 1 item ($120)? (yes/no)
 ```
 
-`npm run serve` opens the same shop as a web page, with the assistant beside it.
+`npm run serve` opens the same shop as a web page, with the assistant beside it. Only this computer can reach it, and only
+the shop's own page may use it: it talks on your key, so no other web page and no other computer gets an answer.
 
 `/state` and `/brief` at the prompt show the live projected state and the agent's own
 session context. `.env` is gitignored; only `.env.template` is committed.
@@ -44,7 +45,8 @@ in this mode too.
 
 - The agent has two tools, `look` and `ask`, whatever the shop offers.
 - Before an order the shop asks the person by itself, and names the price. The model has no word in that question. A yes
-  counts only for what was asked: when the cart has changed meanwhile, nothing is ordered.
+  counts only for the question that the person has read, and only while things are as it says: when the cart has changed
+  meanwhile, nothing is ordered. Whoever writes something in place of a yes has not said yes.
 - When the person has done something in between, the agent is told of it before it can act. An order that the person has
   placed on the page meanwhile is not placed again, also when they say yes to the agent's question afterwards.
 - The debugger (`/debug`) shows here too what the model has read and chosen. Only its two extras that ask Claude by
@@ -52,11 +54,12 @@ in this mode too.
 
 | File | Its one job |
 |---|---|
-| `src/agent-layer/one-list.ts` | opens the list, puts the session's actions on it, and adds two of the shop's own: a lookup for the dresses on the screen, and the way back to them, which the session's map does not have |
+| `src/agent-layer/one-list.ts` | opens the list, puts the session's actions on it, and adds two of the shop's own: a lookup for the dresses on the screen, and the way back to them, which the session's map does not have. It also says when a press has changed nothing, as nobody would hear of its end otherwise |
 | `src/chatbot/list-agent.ts` | builds an AgentFootprint agent with the two tools |
 | `src/chatbot/list-assistant.ts` | carries the talk on, and stops where only the person can answer |
 | `src/chatbot/claude.ts`, `purse.ts` | the model, and what it has cost |
 | `src/web/clicks.ts`, `record.ts` | note a person's press, and show who has done what |
+| `src/web/own-page.ts` | tells whether a request comes from the shop's own page. All modes use it |
 
 The tests of this mode (`test/one-list.test.ts`, `test/clicks.test.ts`, `test/purse.test.ts`) play the model, so they need
 no key.

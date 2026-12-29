@@ -5,7 +5,7 @@
  * + assistant (single-user local demo). Endpoints:
  *   GET  /             → the chat UI (inline HTML)
  *   POST /api/chat     → { message } → a reply, or a confirmation request
- *   POST /api/confirm  → { approved } → resumes the paused agent run
+ *   POST /api/confirm  → { approved, question } → resumes the paused agent run
  *   GET  /api/inspect  → live projected state, cursor, and the gap ledger
  *
  * Run: npm run serve   (reads .env for ANTHROPIC_API_KEY)
@@ -30,6 +30,7 @@ import { claude, paidFrom } from '../chatbot/claude.js';
 import { createListAssistant } from '../chatbot/list-assistant.js';
 import { createPurse } from '../chatbot/purse.js';
 import { notePress } from './clicks.js';
+import { isFromHere } from './own-page.js';
 import { PAGE } from './page.js';
 import { happenedIn, withRecord } from './record.js';
 import { DEBUG_PAGE } from './debug-page.js';
@@ -134,6 +135,7 @@ function send(res: http.ServerResponse, status: number, body: unknown, type = 'a
 const server = http.createServer((req, res) => {
   void (async () => {
     try {
+      if (!isFromHere(req.headers)) return send(res, 403, { error: 'Only the page of the shop itself may do this.' });
       const { shop, session, assistant, lab } = live; // the current instance for this request
       if (req.method === 'GET' && req.url === '/') {
         return send(res, 200, MODE === 'list' ? withRecord(PAGE) : PAGE, 'text/html; charset=utf-8');
@@ -345,8 +347,9 @@ const server = http.createServer((req, res) => {
         return send(res, 200, turnToJSON(await withActivity(() => assistant.send(message))));
       }
       if (req.method === 'POST' && req.url === '/api/confirm') {
-        const { approved } = await readBody(req);
-        return send(res, 200, turnToJSON(await withActivity(() => assistant.confirm(approved === true))));
+        const { approved, question } = await readBody(req);
+        const answer = () => (MODE === 'list' ? assistant.confirm(approved === true, String(question)) : assistant.confirm(approved === true));
+        return send(res, 200, turnToJSON(await withActivity(answer)));
       }
       send(res, 404, { error: 'not found' });
     } catch (error) {
@@ -360,7 +363,7 @@ const server = http.createServer((req, res) => {
 });
 
 const PORT = Number(process.env['PORT'] ?? 5178);
-server.listen(PORT, () => {
+server.listen(PORT, '127.0.0.1', () => {
   const transport = MODE === 'list' ? `one list, at most ${purse.most} dollars` : MODE === 'mcp' ? 'over MCP (real protocol)' : 'direct (in-process, no MCP)';
   console.log(`\n  dress-shop assistant [${transport}] → http://localhost:${PORT}`);
   console.log(`  debugger: /debug  ·  semantic tool-scoring: ${embedder ? 'ON (embedding model)' : 'off (set OPENAI_API_KEY to enable)'}\n`);
