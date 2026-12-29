@@ -35,10 +35,10 @@ const PANEL = /* html */ `
 <div class="record"><div class="top"><b>What has happened</b><span id="spent"></span></div><ol id="happened"></ol></div>
 <script>
 (function(){
-  var WHO={user:'You',agent:'AI'};
+  var WHO={user:'You',agent:'AI',system:'App'};
   function line(step){
     var row=el('li','by-'+step.by), text=el('span',null,step.what+(step['with']?': '+step['with']:''));
-    row.appendChild(el('i',null,WHO[step.by]||'App')); row.appendChild(text);
+    row.appendChild(el('i',null,WHO[step.by]||'?')); row.appendChild(text);
     if(step.approvedBy==='user') text.appendChild(el('em',null,' — you said yes'));
     if(step.ended!=='done') text.appendChild(el('em',null,' — '+step.ended));
     return row;

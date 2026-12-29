@@ -13,12 +13,17 @@
  * in an iframe (?embed=1) — a clean CSS boundary, the consumer's responsibility.
  *
  * No bundler: atui ships a UMD build that reads React/ReactDOM from globals, so
- * we load React + ReactDOM + the atui UMD + its stylesheet from a CDN, then mount
- * <AgentThinkingUI trace={…}/> via React.createElement (no JSX). The trace is
+ * we load React + ReactDOM from a CDN, and atui with its stylesheet from here, then
+ * mount <AgentThinkingUI trace={…}/> via React.createElement (no JSX). The trace is
  * agentfootprint's `agentThinkingTrace()` output (atui's native shape), served
  * from GET /api/trace.
+ *
+ * A script of another site could chat here on your key. So the browser runs those two
+ * only when they are, letter by letter, the ones of React 18.3.1 (`integrity`).
+ *
+ * @param asksClaude Whether it may offer its two extras that ask Claude on a click.
  */
-export const DEBUG_PAGE = /* html */ `<!doctype html>
+export const debugPage = (asksClaude: boolean): string => /* html */ `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -64,13 +69,14 @@ export const DEBUG_PAGE = /* html */ `<!doctype html>
   <button id="send">Send</button>
 </div>
 
-<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin></script>
 <script src="/vendor/atui.umd.js"></script>
 <script>
   function $(id){ return document.getElementById(id); }
   async function post(url,body){ var r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}); return r.json(); }
   var EMBED = /[?&]embed/.test(location.search);
+  var EXTRAS = ${asksClaude} ? { onExplain: onExplain, onScore: onScore } : {};
   if(EMBED) document.body.classList.add('embed');
 
   if(!window.AgentThinkingUI){ $('root').innerHTML='<div class="ph">Could not load AgentThinkingUI from the CDN — check your connection.</div>'; }
@@ -85,10 +91,9 @@ export const DEBUG_PAGE = /* html */ `<!doctype html>
     }
     var last=trace.steps[trace.steps.length-1];
     var live = running || (EMBED && last && last.kind!=='answer');
-    root.render(React.createElement(window.AgentThinkingUI, {
-      trace: trace, live: live, theme:{ mode:'light' }, labels:{ agent:'Maison Stylist' }, toolMenu:'rack',
-      onExplain: onExplain, onScore: onScore
-    }));
+    root.render(React.createElement(window.AgentThinkingUI, Object.assign({
+      trace: trace, live: live, theme:{ mode:'light' }, labels:{ agent:'Maison Stylist' }, toolMenu:'rack'
+    }, EXTRAS)));
   }
   // The REAL "why this tool?": hand atui's prepared prompt to Claude (server-side,
   // where the key lives) and return the model's own reasoning — replaces the proxy.

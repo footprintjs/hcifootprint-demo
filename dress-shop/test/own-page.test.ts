@@ -2,6 +2,7 @@
 import { request, type OutgoingHttpHeaders } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { debugPage } from '../src/web/debug-page.js';
 import { isFromHere } from '../src/web/own-page.js';
 import { startShop } from './real-shop.js';
 
@@ -12,7 +13,7 @@ it.each([
   ['somebody who has typed the address', { host: 'localhost:5180', 'sec-fetch-site': 'none', 'sec-fetch-dest': 'document' }],
   ['somebody who follows a link to the shop', { host: 'localhost:5180', 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'document' }],
   ['a program on this computer', { host: 'localhost:5180' }],
-])('%s may talk to it', (_who, headers) => expect(isFromHere(headers)).toBe(true));
+])('%s may talk to it', (_who, headers) => expect(isFromHere({ method: 'GET', url: '/', headers })).toBe(true));
 
 it.each([
   ['a web page in another tab', { host: 'localhost:5180', origin: 'https://bad.example' }],
@@ -24,7 +25,23 @@ it.each([
   ['a page of another program on this computer that wants the same', { host: 'localhost:5180', 'sec-fetch-site': 'same-site', 'sec-fetch-dest': 'empty' }],
   ['a web page that shows the shop in a frame', { host: 'localhost:5180', 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'iframe' }],
   ['somebody who does not say whom they want', {}],
-])('%s may not', (_who, headers) => expect(isFromHere(headers)).toBe(false));
+])('%s may not', (_who, headers) => expect(isFromHere({ method: 'GET', url: '/', headers })).toBe(false));
+
+it.each([
+  ['GET', '/debug', true],
+  ['GET', '/debug?embed=1', true],
+  ['GET', '/api/trace', false],
+  ['GET', '/debugger', false],
+  ['POST', '/', false],
+])('a link on another page opens the two pages and nothing else: %s %s', (method, url, may) => {
+  expect(isFromHere({ method, url, headers: { host: 'localhost:5180', 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'document' } })).toBe(may);
+});
+
+it('the debugger runs a script of another site only when it is the one that we know', () => {
+  const foreign = debugPage(true).match(/<script src="http[^>]*>/g) ?? [];
+  expect(foreign).toHaveLength(2);
+  for (const script of foreign) expect(script).toMatch(/ integrity="sha384-[\w+/]{64}" crossorigin>$/);
+});
 
 describe('the real server', () => {
   let shop: Awaited<ReturnType<typeof startShop>>;
@@ -52,7 +69,7 @@ describe('the real server', () => {
 
   it.each(['/', '/debug', '/api/view'])('lets no other page show it in a frame: %s', async (path) => {
     const { status, headers } = await fetch(`http://localhost:${shop.port}${path}`);
-    expect([status, headers.get('content-security-policy'), headers.get('x-frame-options')]).toEqual([200, "frame-ancestors 'self'", 'SAMEORIGIN']);
+    expect([status, headers.get('content-security-policy')]).toEqual([200, "frame-ancestors 'self'"]);
   });
 
   it('is not there for another computer', async () => {

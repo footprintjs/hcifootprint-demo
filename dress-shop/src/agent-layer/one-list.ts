@@ -16,9 +16,9 @@ export type AskPerson = (question: string) => Promise<boolean>;
 
 export type OneList = ReturnType<typeof openOneList>;
 
-/** What the person would get and pay. The shop says it, as the model has no word in the question. */
-const billOf = ({ cart }: Readonly<ShopState>) =>
-  `(${cart.map(({ name }) => name).join(', ')}: $${cart.reduce((sum, { price }) => sum + price, 0)})`;
+/** What a person says yes to: what they would get and pay. A model can send words along with its call. They are not in here. */
+const orderOf = ({ cart }: Readonly<ShopState>) =>
+  `Place the order for everything in the cart (${cart.map(({ name }) => name).join(', ')}: $${cart.reduce((sum, { price }) => sum + price, 0)})`;
 
 export function openOneList(shop: DressShop, session: InteractionSession, askPerson: AskPerson) {
   const trail = createTrail();
@@ -45,9 +45,7 @@ export function openOneList(shop: DressShop, session: InteractionSession, askPer
     tells: () => ({ changes: { youAreOn: shop.state.page } }),
   });
   const agent = list.agent({ kind: 'agent', run: 'chat' });
-  const confirm: Confirm = async (question, _until, { ask }) => {
-    const words = ask === 'checkout.place-order' ? [...question, billOf(shop.state)] : question;
-    return (await askPerson(words.join(' '))) && 'user';
-  };
+  const confirm: Confirm = async (question, _until, { ask }) =>
+    (await askPerson(ask === 'checkout.place-order' ? orderOf(shop.state) : question.join(' '))) && 'user';
   return { trail, ...agentTools(agent, confirm) };
 }

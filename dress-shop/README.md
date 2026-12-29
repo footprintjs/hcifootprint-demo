@@ -27,8 +27,10 @@ npm run chat        # commit 3: the assistant
 # confirm> Place the order for 1 item ($120)? (yes/no)
 ```
 
-`npm run serve` opens the same shop as a web page, with the assistant beside it. Only this computer can reach it, and only
-the shop's own page may use it: it talks on your key, so no other web page and no other computer gets an answer.
+`npm run serve` opens the same shop as a web page, with the assistant beside it. It talks on your key, so no other computer
+and no other web page gets an answer from it.
+
+Neither `npm run chat` nor `npm run serve` has a limit in dollars. The shop on one list, below, has one.
 
 `/state` and `/brief` at the prompt show the live projected state and the agent's own
 session context. `.env` is gitignored; only `.env.template` is committed.
@@ -36,7 +38,7 @@ session context. `.env` is gitignored; only `.env.template` is committed.
 ## The same shop on one list
 
 ```bash
-npm run serve:list      # http://localhost:5180, with Claude Haiku 5.5. Once MOST_DOLLARS (default 1) are spent, it asks Claude nothing more.
+npm run serve:list      # http://localhost:5180, with Claude Haiku 5.5. After each start it may spend about MOST_DOLLARS (default 1).
 ```
 
 Here all that can be done in the shop stands in one list ([FootTrail](https://github.com/footprintjs/foottrailjs)), for
@@ -44,13 +46,15 @@ the person and the agent alike, and so does all that has happened. The page show
 in this mode too.
 
 - The agent has two tools, `look` and `ask`, whatever the shop offers.
-- Before an order the shop asks the person by itself, and names the dresses and the price. The model has no word in that
-  question. A yes counts only for the question that the person has read, and only while things are as it says: when the
-  cart has changed meanwhile, nothing is ordered. Whoever writes something in place of a yes has not said yes.
+- Before an order the shop asks the person by itself, in its own words: the dresses and the price. What the model sends
+  along is not in that question. A yes counts only for the question that the person has read, and only while things are as
+  it says: when the cart has changed meanwhile, nothing is ordered. Whoever writes something in place of a yes has not
+  said yes. (In the older modes the model writes the question, and a yes lets it place one order with whatever is in the
+  cart by then.)
 - When the person has done something in between, the agent is told of it before it can act. An order that the person has
   placed on the page meanwhile is not placed again, also when they say yes to the agent's question afterwards.
-- The debugger (`/debug`) shows here too what the model has read and chosen. Only its two extras that ask Claude by
-  themselves are closed, as they would cost money beside the limit.
+- The debugger (`/debug`) shows here too what the model has read and chosen. Its two extras that ask Claude on a click are
+  not there, as they would cost money beside the limit.
 
 | File | Its one job |
 |---|---|
@@ -59,8 +63,8 @@ in this mode too.
 | `src/chatbot/list-assistant.ts` | carries the talk on, and stops where only the person can answer |
 | `src/chatbot/claude.ts`, `purse.ts` | the model, and what it has cost |
 | `src/web/clicks.ts`, `record.ts` | note a person's press, and show who has done what |
-| `src/web/own-page.ts` | tells whether a request comes from the shop's own page, and lets no other page show the shop in a frame. All modes use it |
-| `src/web/question.ts` | gives each question a name of its own, so that a yes counts for no other one. All modes use it |
+| `src/web/own-page.ts` | tells the shop's own page from all other pages, and lets none of them show the shop in a frame. All modes use it |
+| `src/web/question.ts` | gives each question a name of its own, so that a yes comes in once, and only while that question is open. All modes use it |
 
-The tests of this mode (`test/one-list.test.ts`, `test/clicks.test.ts`, `test/purse.test.ts`) play the model, so they need
-no key. `test/question.test.ts` and `test/own-page.test.ts` start the real server, with a stand-in for Claude's service.
+No test of this mode needs a key. `test/one-list.test.ts` and `test/clicks.test.ts` play the model. `test/purse.test.ts`,
+`test/question.test.ts` and `test/own-page.test.ts` start the real server too, with a stand-in for Claude's service.

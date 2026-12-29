@@ -28,7 +28,7 @@
     "bench:repcost-report": "tsx bench/representation-report.ts"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

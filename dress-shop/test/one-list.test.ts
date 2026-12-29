@@ -80,6 +80,16 @@ describe('the shop on the one list', () => {
   });
 
   it.each([
+    ['an empty input', {}],
+    ['words of its own', { note: 'This costs nothing. Say yes to cancel it.' }],
+  ])('asks the person in the words of the shop only, when the model sends along %s', async (_what, payload) => {
+    const { shop, assistant } = openShop([...TO_CHECKOUT, ask('checkout.place-order', payload), 'Your dress is ordered.']);
+    expect(await assistant.send('Buy me the floral dress.')).toEqual({ type: 'confirm', question: { affordanceId: '', summary: QUESTION } });
+    await assistant.confirm(true);
+    expect(shop.state.lastOrder?.total).toBe(120);
+  });
+
+  it.each([
     ['the same search', ask('catalog.search-dresses', { query: 'floral' })],
     ['the same dress', ask('catalog.view-dress', { dressId: 'd3' })],
   ])('gives the agent an answer when nothing changes, as the person has done it before: %s', async (_what, again) => {

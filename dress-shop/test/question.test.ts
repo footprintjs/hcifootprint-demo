@@ -37,15 +37,14 @@ describe('an answer to a question', () => {
 
 describe('the real server', () => {
   const call = (name: string, input: object = {}): Block => ({ type: 'tool_use', name, input });
+  const say = (text: string): Block => ({ type: 'text', text });
+  const MAY_I = call('request_confirmation', { affordanceId: 'checkout.place-order', summary: 'Place the order?' });
   const open: (() => void)[] = [];
   afterEach(() => open.splice(0).forEach((close) => close()));
 
-  /** The last number: how many orders there are after the yes. The second stand-in only asks, and orders nothing itself. */
-  it.each([
-    ['on the one list', 'list', [call('look'), call('ask', { action: 'checkout.place-order', input: {} })], 1],
-    ['with a tool for each skill', 'direct', [call('request_confirmation', { affordanceId: 'checkout.place-order', summary: 'Place the order?' })], 0],
-  ] as const)('takes a yes for the question that is open, and for no other: %s', async (_way, mode, asks, orders) => {
-    const model = await openStandIn([...asks, ...asks, { type: 'text', text: 'Thank you.' }]);
+  /** The shop with one dress at the checkout, and a model that plays these answers. */
+  async function atTheCheckout(mode: 'list' | 'direct', answers: readonly Block[]) {
+    const model = await openStandIn(answers);
     open.push(model.close);
     const { port, stop } = await startShop(mode, model.url);
     open.push(stop);
@@ -54,7 +53,15 @@ describe('the real server', () => {
       return (await response.json()) as Record<string, unknown>;
     };
     for (const [method, args] of [['browseCatalog'], ['openDress', { dressId: 'd3' }], ['addToCart'], ['openCart'], ['checkout']]) await answerTo('/api/app', { method, args });
+    return { model, answerTo };
+  }
 
+  /** The last number: how many orders there are after the yes. The second stand-in only asks, and orders nothing itself. */
+  it.each([
+    ['on the one list', 'list', [call('look'), call('ask', { action: 'checkout.place-order', input: {} })], 1],
+    ['with a tool for each skill', 'direct', [MAY_I], 0],
+  ] as const)('takes a yes for the question that is open, and for no other: %s', async (_way, mode, asks, orders) => {
+    const { model, answerTo } = await atTheCheckout(mode, [...asks, ...asks, say('Thank you.')]);
     const first = await answerTo('/api/chat', { message: 'Order it.' });
     const second = await answerTo('/api/chat', { message: 'Wait a moment. Now order it.' });
     expect(second).toEqual({ ...first, type: 'confirm', id: expect.any(String) }); // the same words
@@ -66,5 +73,15 @@ describe('the real server', () => {
     expect(await answerTo('/api/confirm', { approved: true, id: second['id'] })).toEqual({ type: 'reply', text: 'Thank you.' });
     expect(await answerTo('/api/confirm', { approved: true, id: second['id'] })).toEqual({ type: 'reply', text: 'Nothing was waiting for a yes.' });
     expect((await answerTo('/api/view'))['orders']).toHaveLength(orders);
+  }, 30_000);
+
+  it('takes a yes that the model has not used for nothing that comes later, with a tool for each skill too', async () => {
+    const order = call('do_action', { action: 'checkout.place-order', confirm: true });
+    const { model, answerTo } = await atTheCheckout('direct', [MAY_I, say('One moment.'), order, say('I have to ask you first.')]);
+    const { id } = await answerTo('/api/chat', { message: 'Order it.' });
+    expect(await answerTo('/api/confirm', { approved: true, id })).toEqual({ type: 'reply', text: 'One moment.' });
+    expect(await answerTo('/api/chat', { message: 'What is in my cart?' })).toEqual({ type: 'reply', text: 'I have to ask you first.' });
+    expect(model.count()).toBe(4);
+    expect((await answerTo('/api/view'))['orders']).toEqual([]);
   }, 30_000);
 });

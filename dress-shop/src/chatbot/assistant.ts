@@ -513,6 +513,7 @@ export function createAssistant(session: Session, appMcp: AppMcp, options?: Assi
       return built;
     },
     async send(userMessage: string): Promise<TurnResult> {
+      approvals.clear(); // a yes that was not used counts for nothing that comes later
       const message =
         (transcript.length > 0 ? `Recent conversation:\n${transcript.slice(-6).join('\n')}\n\n` : '') +
         `User: ${userMessage}`;

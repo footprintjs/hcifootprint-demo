@@ -34,7 +34,7 @@ import { isFromHere, NOT_IN_A_FOREIGN_FRAME } from './own-page.js';
 import { PAGE } from './page.js';
 import { createQuestions } from './question.js';
 import { happenedIn, withRecord } from './record.js';
-import { DEBUG_PAGE } from './debug-page.js';
+import { debugPage } from './debug-page.js';
 
 loadDotEnv();
 
@@ -132,19 +132,19 @@ function send(res: http.ServerResponse, status: number, body: unknown, type = 'a
 const server = http.createServer((req, res) => {
   void (async () => {
     try {
-      if (!isFromHere(req.headers)) return send(res, 403, { error: 'Only the page of the shop itself may do this.' });
+      if (!isFromHere(req)) return send(res, 403, { error: 'Only the page of the shop itself may do this.' });
       const { shop, session, assistant, lab, questions } = live; // the current instance for this request
       if (req.method === 'GET' && req.url === '/') {
         return send(res, 200, MODE === 'list' ? withRecord(PAGE) : PAGE, 'text/html; charset=utf-8');
       }
       if (MODE === 'list' && /^\/api\/(score|explain)$/.test(req.url ?? '')) {
-        // Here the debugger would ask Claude by itself, and the purse would not see that.
+        // These two ask Claude, and the purse does not see it. The debugger does not offer them here.
         return send(res, 200, { error: 'Not on the one list, as it would cost money beside its limit.' });
       }
       if (req.method === 'GET' && (req.url === '/debug' || req.url?.startsWith('/debug?'))) {
         // The agent debugger — atui renders the live reasoning trace. `?embed=1`
         // strips the chrome for iframing inside the storefront modal.
-        return send(res, 200, DEBUG_PAGE, 'text/html; charset=utf-8');
+        return send(res, 200, debugPage(MODE !== 'list'), 'text/html; charset=utf-8');
       }
       if (req.method === 'GET' && req.url === '/api/trace') {
         // The current turn's reasoning as an AgentThinkingUI trace (grows live).
@@ -352,7 +352,7 @@ const server = http.createServer((req, res) => {
       send(res, 404, { error: 'not found' });
     } catch (error) {
       const message = String(error);
-      const credProblem = message.toLowerCase().includes('api key') || message.includes('401');
+      const credProblem = /api key|authentication|401/i.test(message);
       send(res, credProblem ? 401 : 500, {
         error: credProblem ? 'No usable Claude API key — put ANTHROPIC_API_KEY in dress-shop/.env.' : message,
       });
@@ -362,7 +362,7 @@ const server = http.createServer((req, res) => {
 
 const PORT = Number(process.env['PORT'] ?? 5178);
 server.listen(PORT, '127.0.0.1', () => {
-  const transport = MODE === 'list' ? `one list, at most ${purse.most} dollars` : MODE === 'mcp' ? 'over MCP (real protocol)' : 'direct (in-process, no MCP)';
+  const transport = MODE === 'list' ? `one list, stops after about ${purse.most} dollars` : MODE === 'mcp' ? 'over MCP (real protocol)' : 'direct (in-process, no MCP)';
   console.log(`\n  dress-shop assistant [${transport}] → http://localhost:${PORT}`);
   console.log(`  debugger: /debug  ·  semantic tool-scoring: ${embedder ? 'ON (embedding model)' : 'off (set OPENAI_API_KEY to enable)'}\n`);
   console.log('  Try: "find me a red floral dress and buy it" — you\'ll be asked to confirm the order.');

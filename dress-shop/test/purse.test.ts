@@ -2,6 +2,8 @@ import { mock } from 'agentfootprint/providers';
 import { describe, expect, it } from 'vitest';
 import { paidFrom } from '../src/chatbot/claude.js';
 import { createPurse } from '../src/chatbot/purse.js';
+import { startShop } from './real-shop.js';
+import { openStandIn } from './stand-in.js';
 
 const request = { model: 'anthropic', messages: [{ role: 'user', content: 'Hello' }] } as const;
 
@@ -46,4 +48,21 @@ describe('the purse', () => {
     expect(signal).toBeUndefined();
     expect(purse.spent).toBeCloseTo(0.001, 10);
   });
+
+  it('sees all that the real server asks Claude on the one list, and the debugger adds nothing to it', async () => {
+    const model = await openStandIn(Array.from({ length: 3 }, () => ({ type: 'text', text: 'Hello.' })));
+    const { port, stop } = await startShop('list', model.url);
+    try {
+      const at = (path: string, body?: object) => fetch(`http://localhost:${port}${path}`, body && { method: 'POST', body: JSON.stringify(body) });
+      await at('/api/chat', { message: 'Hello' });
+      const { cost } = (await (await at('/api/view')).json()) as { cost: { spent: number } };
+      expect(cost.spent).toBeCloseTo((0.1 + 0.5) / 1_000_000, 12); // one token in, one token out
+      expect(await (await at('/debug')).text()).toContain('EXTRAS = false ?');
+      for (const extra of ['/api/score', '/api/explain']) expect(await (await at(extra, { prompt: 'Why?' })).json()).toEqual({ error: expect.any(String) });
+      expect(model.count()).toBe(1);
+    } finally {
+      stop();
+      model.close();
+    }
+  }, 30_000);
 });

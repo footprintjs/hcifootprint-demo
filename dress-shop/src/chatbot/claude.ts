@@ -13,7 +13,7 @@ export const claude = (): LLMProvider => anthropic({ parallelToolCalls: false, t
 export function paidFrom(purse: Purse, model: LLMProvider): LLMProvider {
   return {
     ...model,
-    stream: undefined,
+    stream: undefined, // what comes in pieces would go past the purse
     async complete(request, hooks) {
       if (purse.isEmpty()) {
         return { content: `I have stopped: the limit of ${purse.most} dollars is reached.`, toolCalls: [], usage: { input: 0, output: 0 }, stopReason: 'end_turn' };
