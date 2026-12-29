@@ -39,6 +39,7 @@ describe('the real server', () => {
   const call = (name: string, input: object = {}): Block => ({ type: 'tool_use', name, input });
   const say = (text: string): Block => ({ type: 'text', text });
   const MAY_I = call('request_confirmation', { affordanceId: 'checkout.place-order', summary: 'Place the order?' });
+  const ORDER = call('do_action', { action: 'checkout.place-order', confirm: true });
   const open: (() => void)[] = [];
   afterEach(() => open.splice(0).forEach((close) => close()));
 
@@ -75,9 +76,17 @@ describe('the real server', () => {
     expect((await answerTo('/api/view'))['orders']).toHaveLength(orders);
   }, 30_000);
 
+  it('takes a no for a no with a tool for each skill too, also after a yes that the model has not used', async () => {
+    const { model, answerTo } = await atTheCheckout('direct', [MAY_I, MAY_I, ORDER, say('I have not ordered it.')]);
+    const first = await answerTo('/api/chat', { message: 'Order it.' });
+    const second = await answerTo('/api/confirm', { approved: true, id: first['id'] });
+    expect(await answerTo('/api/confirm', { approved: false, id: second['id'] })).toEqual({ type: 'reply', text: 'I have not ordered it.' });
+    expect(model.count()).toBe(4);
+    expect((await answerTo('/api/view'))['orders']).toEqual([]);
+  }, 30_000);
+
   it('takes a yes that the model has not used for nothing that comes later, with a tool for each skill too', async () => {
-    const order = call('do_action', { action: 'checkout.place-order', confirm: true });
-    const { model, answerTo } = await atTheCheckout('direct', [MAY_I, say('One moment.'), order, say('I have to ask you first.')]);
+    const { model, answerTo } = await atTheCheckout('direct', [MAY_I, say('One moment.'), ORDER, say('I have to ask you first.')]);
     const { id } = await answerTo('/api/chat', { message: 'Order it.' });
     expect(await answerTo('/api/confirm', { approved: true, id })).toEqual({ type: 'reply', text: 'One moment.' });
     expect(await answerTo('/api/chat', { message: 'What is in my cart?' })).toEqual({ type: 'reply', text: 'I have to ask you first.' });

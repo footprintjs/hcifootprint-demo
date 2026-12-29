@@ -528,6 +528,7 @@ export function createAssistant(session: Session, appMcp: AppMcp, options?: Assi
       if (pausedCheckpoint === null) {
         return { type: 'reply', text: 'Nothing was awaiting confirmation.' };
       }
+      approvals.clear(); // the last answer counts: a no takes back a yes that was not used yet
       if (approved && pausedAffordanceId) approvals.add(pausedAffordanceId);
       const checkpoint = pausedCheckpoint as Parameters<typeof agent.resume>[0];
       pausedCheckpoint = null;
