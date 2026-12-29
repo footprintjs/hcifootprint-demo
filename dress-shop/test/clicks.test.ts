@@ -1,0 +1,69 @@
+/** A person's press is noted, and never changed or held back by that. */
+import { describe, expect, it } from 'vitest';
+import { connectShop } from '../src/agent-layer/connect.js';
+import { openOneList } from '../src/agent-layer/one-list.js';
+import { DressShop } from '../src/app/shop.js';
+import { notePress } from '../src/web/clicks.js';
+
+/** All buttons of the page, in the order of a purchase. The last one is pressed when there is nothing to pay for. */
+const PRESSES: readonly [method: string, press: (shop: DressShop) => unknown, args?: Record<string, unknown>][] = [
+  ['browseCatalog', (shop) => shop.browseCatalog()],
+  ['search', (shop) => shop.search('red'), { query: 'red' }],
+  ['filterByColor', (shop) => shop.filterByColor('red'), { color: 'red' }],
+  ['openDress', (shop) => shop.openDress('d3'), { dressId: 'd3' }],
+  ['addToCart', (shop) => shop.addToCart()],
+  ['navigate', (shop) => shop.navigate('cart'), { page: 'cart' }],
+  ['checkout', (shop) => shop.checkout()],
+  ['placeOrder', (shop) => shop.placeOrder()],
+  ['navigate', (shop) => shop.navigate('orders'), { page: 'orders' }],
+  ['checkOrderStatus', (shop) => shop.checkOrderStatus('ord-1'), { orderId: 'ord-1' }],
+  ['navigate', (shop) => shop.navigate('home'), { page: 'home' }],
+  ['checkout', (shop) => shop.checkout()],
+];
+
+const tried = (press: () => unknown) => {
+  try {
+    press();
+    return 'done';
+  } catch (error) {
+    return (error as Error).message;
+  }
+};
+
+describe("a person's press beside the one list", () => {
+  it('does what it does without the list, in the same moment', () => {
+    const [plain, noted] = [new DressShop(), new DressShop()];
+    const session = connectShop(noted);
+    openOneList(noted, session, async () => false);
+    for (const [method, press, args] of PRESSES) {
+      notePress(session, method, args);
+      expect([method, tried(() => press(noted))]).toEqual([method, tried(() => press(plain))]);
+      expect(noted.state).toEqual(plain.state);
+    }
+    expect(noted.state.orders).toHaveLength(1);
+  });
+
+  it('stands in the list as the one of a person', async () => {
+    const shop = new DressShop();
+    const session = connectShop(shop);
+    const { trail } = openOneList(shop, session, async () => false);
+    for (const [method, press, args] of PRESSES.slice(0, 10)) {
+      notePress(session, method, args);
+      press(shop);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    const pressed = trail.steps().filter(({ by }) => by.kind === 'user');
+    expect(pressed.map(({ action, ended }) => `${action} ${ended}`)).toEqual([
+      'home.browse-dresses done',
+      'catalog.search-dresses done',
+      'catalog.filter-by-color done',
+      'catalog.view-dress done',
+      'product.add-to-cart done',
+      'go-to-cart done',
+      'cart.proceed-to-checkout done',
+      'checkout.place-order done',
+      'view-orders done',
+      'orders.check-order-status done',
+    ]);
+  });
+});

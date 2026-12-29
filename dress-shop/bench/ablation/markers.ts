@@ -49,6 +49,7 @@ export interface MarkerField {
 export const MARKER_FIELDS: readonly MarkerField[] = [
   { field: 'effectVerified', declaredIn: 'TransitionRecord', says: 'whether the declared writes were seen to land' },
   { field: 'writesObserved', declaredIn: 'serve/modes (did_it_work)', says: 'the same verdict, on the settled answer' },
+  { field: 'outcomeUnknown', declaredIn: 'TransitionRecord', says: 'the app lost contact with its own work: nobody can say whether it was done' },
   { field: 'verifyHeld', declaredIn: 'FireSettlement', says: "whether the action's declared verify contract held" },
   { field: 'guardUnevaluated', declaredIn: 'TransitionRecord / AvailableEdge / JourneyPlanStep', says: 'guard keys taken on faith — the state view never held them' },
   { field: 'arrival', declaredIn: 'TransitionRecord', says: 'claimed vs observed arrival at the destination' },

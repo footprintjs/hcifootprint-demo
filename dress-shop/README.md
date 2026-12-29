@@ -27,5 +27,36 @@ npm run chat        # commit 3: the assistant
 # confirm> Place the order for 1 item ($120)? (yes/no)
 ```
 
+`npm run serve` opens the same shop as a web page, with the assistant beside it.
+
 `/state` and `/brief` at the prompt show the live projected state and the agent's own
 session context. `.env` is gitignored; only `.env.template` is committed.
+
+## The same shop on one list
+
+```bash
+npm run serve:list      # http://localhost:5180, with Claude Haiku 5.5. Once MOST_DOLLARS (default 1) are spent, it asks Claude nothing more.
+```
+
+Here all that can be done in the shop stands in one list ([FootTrail](https://github.com/footprintjs/foottrailjs)), for
+the person and the agent alike, and so does all that has happened. The page shows it on the left. `src/app` is untouched
+in this mode too.
+
+- The agent has two tools, `look` and `ask`, whatever the shop offers.
+- Before an order the shop asks the person by itself, and names the price. The model has no word in that question. A yes
+  counts only for what was asked: when the cart has changed meanwhile, nothing is ordered.
+- When the person has done something in between, the agent is told of it before it can act. An order that the person has
+  placed on the page meanwhile is not placed again, also when they say yes to the agent's question afterwards.
+- The debugger (`/debug`) shows here too what the model has read and chosen. Only its two extras that ask Claude by
+  themselves are closed, as they would cost money beside the limit.
+
+| File | Its one job |
+|---|---|
+| `src/agent-layer/one-list.ts` | opens the list, puts the session's actions on it, adds a lookup for the dresses on the screen |
+| `src/chatbot/list-agent.ts` | builds an AgentFootprint agent with the two tools |
+| `src/chatbot/list-assistant.ts` | carries the talk on, and stops where only the person can answer |
+| `src/chatbot/claude.ts`, `purse.ts` | the model, and what it has cost |
+| `src/web/clicks.ts`, `record.ts` | note a person's press, and show who has done what |
+
+The tests of this mode (`test/one-list.test.ts`, `test/clicks.test.ts`, `test/purse.test.ts`) play the model, so they need
+no key.

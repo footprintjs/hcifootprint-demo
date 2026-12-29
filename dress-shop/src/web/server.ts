@@ -17,6 +17,7 @@ import { readFileSync } from 'node:fs';
 import { DressShop } from '../app/shop.js';
 import { connectShop } from '../agent-layer/connect.js';
 import { connectDirect, connectOverMcp } from '../agent-layer/mcp-bridge.js';
+import { openOneList } from '../agent-layer/one-list.js';
 import { makeEmbedder } from '../agent-layer/embedder.js';
 import { checkGraph } from 'hcifootprint/testing';
 import { dressShopGraph } from '../agent-layer/graph.js';
@@ -24,8 +25,13 @@ import { driftedDressShopGraph } from '../drift/drifted-graph.js';
 import { createFeatureLab } from '../action-layer/scenes.js';
 import { loadDotEnv } from '../chatbot/env.js';
 import { createAssistant } from '../chatbot/assistant.js';
-import type { TurnResult } from '../chatbot/assistant.js';
+import type { Assistant, TurnResult } from '../chatbot/assistant.js';
+import { claude, paidFrom } from '../chatbot/claude.js';
+import { createListAssistant } from '../chatbot/list-assistant.js';
+import { createPurse } from '../chatbot/purse.js';
+import { notePress } from './clicks.js';
 import { PAGE } from './page.js';
+import { happenedIn, withRecord } from './record.js';
 import { DEBUG_PAGE } from './debug-page.js';
 
 loadDotEnv();
@@ -33,7 +39,11 @@ loadDotEnv();
 // HCI_MODE=direct → the assistant calls the session in-process; anything else
 // (default) → it drives the session over a REAL MCP connection (see mcp-bridge).
 // Same behavior either way — the MCP layer is plumbing, not logic.
-const MODE: 'mcp' | 'direct' = process.env['HCI_MODE'] === 'direct' ? 'direct' : 'mcp';
+// HCI_MODE=list → the shop's actions stand in one list for the person and the agent (see one-list), and the agent
+// has two tools in place of one for each skill. That assistant stops at MOST_DOLLARS (default 1), and a fresh
+// session does not fill the purse again.
+const MODE: 'mcp' | 'direct' | 'list' = process.env['HCI_MODE'] === 'list' ? 'list' : process.env['HCI_MODE'] === 'direct' ? 'direct' : 'mcp';
+const purse = createPurse(Number(process.env['MOST_DOLLARS'] ?? 1));
 
 // Serve the LOCAL AgentThinkingUI build (not the CDN) so the debugger uses our
 // hardened proxy behavior + works offline. Read once at boot.
@@ -62,8 +72,10 @@ let turnActive = false;
 interface Live {
   shop: DressShop;
   session: ReturnType<typeof connectShop>;
-  appMcp: Awaited<ReturnType<typeof connectOverMcp>>;
-  assistant: ReturnType<typeof createAssistant>;
+  close(): Promise<void>;
+  assistant: Pick<Assistant, 'send' | 'confirm' | 'awaitingConfirmation'> & Partial<Pick<Assistant, 'trace'>>;
+  /** Who has done what, on the one list. The other modes have none. */
+  happened?(): ReturnType<typeof happenedIn>;
   /** The action-protocol feature lab + its request desk — fresh per session,
    *  like everything else here (a session is cheap; nothing resets in place). */
   lab: ReturnType<typeof createFeatureLab>;
@@ -72,6 +84,10 @@ interface Live {
 async function buildLive(): Promise<Live> {
   const shop = new DressShop();
   const session = connectShop(shop);
+  if (MODE === 'list') {
+    const assistant = createListAssistant((askPerson) => openOneList(shop, session, askPerson), paidFrom(purse, claude()));
+    return { shop, session, assistant, happened: () => happenedIn(assistant.trail), close: async () => assistant.close(), lab: createFeatureLab(shop) };
+  }
   const appMcp = MODE === 'mcp' ? await connectOverMcp(session) : connectDirect(session);
   const assistant = createAssistant(session, appMcp, {
     embedder,
@@ -80,7 +96,7 @@ async function buildLive(): Promise<Live> {
       if (activity.length > 24) activity.shift();
     },
   });
-  return { shop, session, appMcp, assistant, lab: createFeatureLab(shop) };
+  return { shop, session, close: () => appMcp.close(), assistant, lab: createFeatureLab(shop) };
 }
 
 let live = await buildLive();
@@ -120,7 +136,11 @@ const server = http.createServer((req, res) => {
     try {
       const { shop, session, assistant, lab } = live; // the current instance for this request
       if (req.method === 'GET' && req.url === '/') {
-        return send(res, 200, PAGE, 'text/html; charset=utf-8');
+        return send(res, 200, MODE === 'list' ? withRecord(PAGE) : PAGE, 'text/html; charset=utf-8');
+      }
+      if (MODE === 'list' && /^\/api\/(score|explain)$/.test(req.url ?? '')) {
+        // Here the debugger would ask Claude by itself, and the purse would not see that.
+        return send(res, 200, { error: 'Not on the one list, as it would cost money beside its limit.' });
       }
       if (req.method === 'GET' && (req.url === '/debug' || req.url?.startsWith('/debug?'))) {
         // The agent debugger — atui renders the live reasoning trace. `?embed=1`
@@ -130,7 +150,7 @@ const server = http.createServer((req, res) => {
       if (req.method === 'GET' && req.url === '/api/trace') {
         // The current turn's reasoning as an AgentThinkingUI trace (grows live).
         // With a semantic embedder, tools carry real choice-margin scores.
-        return send(res, 200, await live.assistant.trace());
+        return send(res, 200, await live.assistant.trace?.());
       }
       if (req.method === 'GET' && req.url === '/vendor/atui.umd.js') {
         return send(res, 200, ATUI_UMD, 'application/javascript; charset=utf-8');
@@ -200,7 +220,7 @@ const server = http.createServer((req, res) => {
         const old = live;
         live = await buildLive();
         activity = [];
-        await old.appMcp.close().catch(() => undefined);
+        await old.close().catch(() => undefined);
         return send(res, 200, { ok: true });
       }
       if (req.method === 'GET' && req.url === '/api/health') {
@@ -250,6 +270,7 @@ const server = http.createServer((req, res) => {
           orderStatusMessage: shopState.orderStatusMessage,
           gaps: session.gaps().length,
           awaitingConfirmation: assistant.awaitingConfirmation,
+          ...(live.happened && { happened: live.happened(), cost: { spent: purse.spent, most: purse.most } }),
           mode: MODE,
         });
       }
@@ -260,6 +281,7 @@ const server = http.createServer((req, res) => {
         // session directly. Human and agent drive one and the same app.
         const { method, args } = (await readBody(req)) as { method?: string; args?: Record<string, unknown> };
         try {
+          if (MODE === 'list' && method) notePress(session, method, args); // so that the one list can say who it was
           switch (method) {
             case 'browseCatalog': shop.browseCatalog(); break;
             case 'search': shop.search(String(args?.['query'] ?? '')); break;
@@ -339,7 +361,7 @@ const server = http.createServer((req, res) => {
 
 const PORT = Number(process.env['PORT'] ?? 5178);
 server.listen(PORT, () => {
-  const transport = MODE === 'mcp' ? 'over MCP (real protocol)' : 'direct (in-process, no MCP)';
+  const transport = MODE === 'list' ? `one list, at most ${purse.most} dollars` : MODE === 'mcp' ? 'over MCP (real protocol)' : 'direct (in-process, no MCP)';
   console.log(`\n  dress-shop assistant [${transport}] → http://localhost:${PORT}`);
   console.log(`  debugger: /debug  ·  semantic tool-scoring: ${embedder ? 'ON (embedding model)' : 'off (set OPENAI_API_KEY to enable)'}\n`);
   console.log('  Try: "find me a red floral dress and buy it" — you\'ll be asked to confirm the order.');

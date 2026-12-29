@@ -16,6 +16,7 @@
       "guardUnevaluated",
       "howToSettle",
       "materialized",
+      "outcomeUnknown",
       "pending",
       "performed",
       "presence",
@@ -38,7 +39,7 @@
       "off"
     ]
   },
-  "contentHash": "890981661a328c963fc6208f24ad0fbc9cc92669b196c8095566d3eee0a44c26",
+  "contentHash": "9a0b78c26c753afb2ca5bab07dd741a1e05ffaf679bac7ef90e83409a3639bc5",
   "determinism": {
     "clock": "not read; the manifest carries no timestamp",
     "rng": "none — every fixture is a pure function of its size",
@@ -267,7 +268,7 @@
   },
   "sources": {
     "bench/ablation/inject.ts": "c7463f18974b381e3785fdc59b31cec4a9d2da44c0c66822396b628faa2b0075",
-    "bench/ablation/markers.ts": "c013c2a16771895cb27ab325c3c5480047907dbe693fe95c7bd0d056f804bd25",
+    "bench/ablation/markers.ts": "7eff87d29de22c916ca6375ec23fd67f10a6136a0d515c3e21959844c0445a51",
     "bench/ablation/strip.ts": "41cd15beb047f1b858f0351ffe96f061c7e8a159a33e92545297f295b6a9772f",
     "bench/capability-app.ts": "3575251822f45e7aa1a8c4326cbe7e63845f16444ef70f9a8a9ae7f749672077",
     "bench/drift/checkers.ts": "b2473f5f78fa182599c2037991e861679603bd3aafa1dac393b7eaecebe021d8",

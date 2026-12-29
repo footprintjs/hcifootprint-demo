@@ -411,7 +411,7 @@ function productCard(d){
 }
 
 function setMode(m){
-  var el=$('mode'); el.textContent = m==='mcp' ? 'assistant: over MCP' : 'assistant: direct (no MCP)';
+  var el=$('mode'); el.textContent = m==='mcp' ? 'assistant: over MCP' : m==='list' ? 'assistant: on the one list' : 'assistant: direct (no MCP)';
   el.style.cssText='background:'+(m==='mcp'?'var(--wine)':'#555')+';color:#fff;padding:2px 9px;border-radius:999px;font-weight:600';
 }
 async function refresh(){
