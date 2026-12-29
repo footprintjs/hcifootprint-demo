@@ -4,7 +4,10 @@ import type { LLMProvider } from 'agentfootprint/providers';
 import type { AgentTools } from 'foottrailjs/tools';
 import { MODEL } from './claude.js';
 
-const ROLE = 'You are the assistant of a small dress store. You act in the live shop, beside the person who uses it. Keep replies short, and say only what has really happened.';
+const ROLE =
+  'You are the assistant of a small dress store. You act in the live shop, beside the person who uses it. ' +
+  'When they ask about dresses, go and look for them yourself, from every page of the shop: nothing in the cart is lost by that. ' +
+  'Keep replies short, and say only what has really happened.';
 
 export function agentOnList({ system, tools, turn }: AgentTools, provider: LLMProvider, watcher: Watcher): Agent {
   const asTool = ({ name, description, inputSchema }: AgentTools['tools'][number]) =>
