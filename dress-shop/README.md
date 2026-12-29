@@ -52,7 +52,7 @@ in this mode too.
 
 | File | Its one job |
 |---|---|
-| `src/agent-layer/one-list.ts` | opens the list, puts the session's actions on it, adds a lookup for the dresses on the screen |
+| `src/agent-layer/one-list.ts` | opens the list, puts the session's actions on it, and adds two of the shop's own: a lookup for the dresses on the screen, and the way back to them, which the session's map does not have |
 | `src/chatbot/list-agent.ts` | builds an AgentFootprint agent with the two tools |
 | `src/chatbot/list-assistant.ts` | carries the talk on, and stops where only the person can answer |
 | `src/chatbot/claude.ts`, `purse.ts` | the model, and what it has cost |

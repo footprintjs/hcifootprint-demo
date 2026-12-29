@@ -102,6 +102,20 @@ describe('the shop on the one list', () => {
     expect(lastAnswer().refused).toBe('gone on');
   });
 
+  it('finds the way back to the dresses, for a second one in the same order', async () => {
+    const second = [
+      ask('shop.back-to-dresses'),
+      ask('catalog.search-dresses', { query: 'silk' }),
+      ask('catalog.view-dress', { dressId: 'd2' }),
+      ask('product.add-to-cart'),
+      ask('go-to-cart'),
+      ask('cart.proceed-to-checkout'),
+    ];
+    const { assistant } = openShop([...TO_CHECKOUT, ...second, ask('checkout.place-order'), 'Both are ordered.']);
+    const asked = await assistant.send('Buy me the floral dress and the silk gown, in one order.');
+    expect(asked).toMatchObject({ question: { summary: 'Place the order for everything in the cart (2 items, $369)' } });
+  });
+
   it('orders nothing after a no', async () => {
     const { shop, assistant } = openShop([...PURCHASE, 'I have not ordered it.']);
     await assistant.send('Buy me the floral dress.');

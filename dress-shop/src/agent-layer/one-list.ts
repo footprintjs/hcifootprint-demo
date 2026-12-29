@@ -27,6 +27,15 @@ export function openOneList(shop: DressShop, session: InteractionSession, askPer
     does: 'Says the dresses in the results as they stand on the screen: id, name, color, size and price.',
     looks: () => shop.state.results.map(({ id, name, color, size, price }) => ({ id, name, color, size, price })),
   });
+  // The page leads back to the dresses, and the session's map does not. Without this, an agent that has left them is stuck.
+  list.add('shop.back-to-dresses', {
+    does: 'Go back to the dresses, for another search or another dress (leads to the page "catalog")',
+    reads: ['youAreOn'],
+    writes: ['youAreOn'],
+    needs: ({ state }) => ['home', 'catalog'].includes(String(state.youAreOn)) && 'It leads back from the pages behind them.',
+    run: () => shop.navigate('catalog'),
+    tells: () => ({ changes: { youAreOn: shop.state.page } }),
+  });
   const agent = list.agent({ kind: 'agent', run: 'chat' });
   const confirm: Confirm = async (question, _until, { ask }) => {
     const words = ask === 'checkout.place-order' ? [...question, billOf(shop.state)] : question;
