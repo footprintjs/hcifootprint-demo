@@ -512,7 +512,7 @@ function renderTurn(turn){
     var box=el('div','confirm'); box.appendChild(el('div','q',turn.summary));
     var yes=el('button','yes','Approve'), no=el('button','no','Decline'); box.append(yes,no);
     $('log').appendChild(box); $('log').scrollTop=1e9;
-    var answer=async function(ok){ box.remove(); add('sys', ok?'✔ approved':'✘ declined'); renderTurn(await withStatus(function(){ return post('/api/confirm',{approved:ok,question:turn.summary}); })); refresh(); };
+    var answer=async function(ok){ box.remove(); add('sys', ok?'✔ approved':'✘ declined'); renderTurn(await withStatus(function(){ return post('/api/confirm',{approved:ok,id:turn.id}); })); refresh(); };
     yes.onclick=function(){ answer(true); }; no.onclick=function(){ answer(false); }; return;
   }
   if(turn.type==='lab'){

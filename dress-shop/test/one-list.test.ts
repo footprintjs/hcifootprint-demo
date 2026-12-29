@@ -53,7 +53,7 @@ const TO_CHECKOUT: Step[] = [
   ask('cart.proceed-to-checkout'),
 ];
 const PURCHASE: Step[] = [...TO_CHECKOUT, ask('checkout.place-order')];
-const QUESTION = 'Place the order for everything in the cart (1 item, $120)';
+const QUESTION = 'Place the order for everything in the cart (Floral Wrap Dress: $120)';
 /** Behind the first dress, back to the others, and to the checkout once more. */
 const A_SECOND_ONE: Step[] = [
   ask('shop.back-to-dresses'),
@@ -63,7 +63,7 @@ const A_SECOND_ONE: Step[] = [
   ask('go-to-cart'),
   ask('cart.proceed-to-checkout'),
 ];
-const QUESTION_FOR_BOTH = 'Place the order for everything in the cart (2 items, $369)';
+const QUESTION_FOR_BOTH = 'Place the order for everything in the cart (Floral Wrap Dress, Evening Silk Gown: $369)';
 
 describe('the shop on the one list', () => {
   it('buys a dress, and asks the person before the order', async () => {
@@ -73,7 +73,7 @@ describe('the shop on the one list', () => {
     expect(shop.state.lastOrder).toBeNull();
     expect(assistant.awaitingConfirmation).toBe(true);
 
-    expect(await assistant.confirm(true, QUESTION)).toEqual({ type: 'reply', text: 'Your dress is ordered.' });
+    expect(await assistant.confirm(true)).toEqual({ type: 'reply', text: 'Your dress is ordered.' });
     expect(shop.state.lastOrder?.total).toBe(120);
     expect(lastAnswer().ended).toBe('done');
     expect(sent[4]!.at(-1)!.content).toContain('"price":120');
@@ -113,7 +113,7 @@ describe('the shop on the one list', () => {
     const { shop, assistant, lastAnswer } = openShop([...PURCHASE, 'You have ordered it yourself.']);
     await assistant.send('Buy me the floral dress.');
     shop.placeOrder();
-    await assistant.confirm(true, QUESTION);
+    await assistant.confirm(true);
     expect(lastAnswer().refused).toBe('gone on');
     expect(shop.state.orders).toHaveLength(1);
   });
@@ -122,32 +122,23 @@ describe('the shop on the one list', () => {
     const { shop, assistant, lastAnswer } = openShop([...PURCHASE, 'There is more in your cart now.']);
     await assistant.send('Buy me the floral dress.');
     shop.addToCart();
-    await assistant.confirm(true, QUESTION);
+    await assistant.confirm(true);
     expect(shop.state.orders).toEqual([]);
     expect(lastAnswer().refused).toBe('gone on');
   });
 
   it('finds the way back to the dresses, for a second one in the same order', async () => {
-    const { assistant } = openShop([...TO_CHECKOUT, ...A_SECOND_ONE, ask('checkout.place-order'), 'Both are ordered.']);
+    const { shop, assistant } = openShop([...TO_CHECKOUT, ...A_SECOND_ONE, ask('checkout.place-order'), 'Both are ordered.']);
     const asked = await assistant.send('Buy me the floral dress and the silk gown, in one order.');
     expect(asked).toMatchObject({ question: { summary: QUESTION_FOR_BOTH } });
-  });
-
-  it('takes a yes only for the question that the person has read', async () => {
-    const { shop, assistant } = openShop([...PURCHASE, look(), ...A_SECOND_ONE, ask('checkout.place-order'), 'Both are ordered.']);
-    await assistant.send('Buy me the floral dress.');
-    const forBoth = await assistant.send('Wait, add the silk gown too.');
-    expect(forBoth).toMatchObject({ type: 'confirm', question: { summary: QUESTION_FOR_BOTH } });
-    expect(await assistant.confirm(true, QUESTION)).toEqual(forBoth); // the old question still stands on another tab
-    expect(shop.state.orders).toEqual([]);
-    expect(await assistant.confirm(true, QUESTION_FOR_BOTH)).toEqual({ type: 'reply', text: 'Both are ordered.' });
+    expect(await assistant.confirm(true)).toEqual({ type: 'reply', text: 'Both are ordered.' });
     expect(shop.state.orders.map(({ total }) => total)).toEqual([369]);
   });
 
   it('orders nothing after a no', async () => {
     const { shop, assistant } = openShop([...PURCHASE, 'I have not ordered it.']);
     await assistant.send('Buy me the floral dress.');
-    expect(await assistant.confirm(false, QUESTION)).toEqual({ type: 'reply', text: 'I have not ordered it.' });
+    expect(await assistant.confirm(false)).toEqual({ type: 'reply', text: 'I have not ordered it.' });
     expect(shop.state.orders).toEqual([]);
   });
 
@@ -157,7 +148,7 @@ describe('the shop on the one list', () => {
     expect(await assistant.send('Wait, how late is it?')).toEqual({ type: 'reply', text: 'It is late. Shall I still order the dress?' });
     expect(shop.state.orders).toEqual([]);
     expect(assistant.awaitingConfirmation).toBe(false);
-    expect(await assistant.confirm(true, QUESTION)).toEqual({ type: 'reply', text: 'Nothing was waiting for a yes.' });
+    expect(await assistant.confirm(true)).toEqual({ type: 'reply', text: 'Nothing was waiting for a yes.' });
     expect(sent.at(-1)!.filter(({ role }) => role === 'user').map(({ content }) => content)).toEqual(['Buy me the floral dress.', 'Wait, how late is it?']);
   });
 

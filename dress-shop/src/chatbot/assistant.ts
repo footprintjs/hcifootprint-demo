@@ -518,6 +518,8 @@ export function createAssistant(session: Session, appMcp: AppMcp, options?: Assi
         `User: ${userMessage}`;
       transcript.push(`User: ${userMessage}`);
       lastTask = userMessage;
+      // Who writes something in place of a yes has not said yes. The model hears the words, and can ask once more.
+      if (pausedCheckpoint !== null) return this.confirm(false, userMessage);
       think.clear(); // fresh trace per user message (the /debug view shows this turn)
       return settle(await agent.run({ message }));
     },

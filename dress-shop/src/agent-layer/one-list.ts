@@ -16,9 +16,9 @@ export type AskPerson = (question: string) => Promise<boolean>;
 
 export type OneList = ReturnType<typeof openOneList>;
 
-/** What the person would pay. The shop says it, as the model has no word in the question. */
+/** What the person would get and pay. The shop says it, as the model has no word in the question. */
 const billOf = ({ cart }: Readonly<ShopState>) =>
-  `(${cart.length} item${cart.length === 1 ? '' : 's'}, $${cart.reduce((sum, { price }) => sum + price, 0)})`;
+  `(${cart.map(({ name }) => name).join(', ')}: $${cart.reduce((sum, { price }) => sum + price, 0)})`;
 
 export function openOneList(shop: DressShop, session: InteractionSession, askPerson: AskPerson) {
   const trail = createTrail();

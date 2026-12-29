@@ -44,9 +44,9 @@ the person and the agent alike, and so does all that has happened. The page show
 in this mode too.
 
 - The agent has two tools, `look` and `ask`, whatever the shop offers.
-- Before an order the shop asks the person by itself, and names the price. The model has no word in that question. A yes
-  counts only for the question that the person has read, and only while things are as it says: when the cart has changed
-  meanwhile, nothing is ordered. Whoever writes something in place of a yes has not said yes.
+- Before an order the shop asks the person by itself, and names the dresses and the price. The model has no word in that
+  question. A yes counts only for the question that the person has read, and only while things are as it says: when the
+  cart has changed meanwhile, nothing is ordered. Whoever writes something in place of a yes has not said yes.
 - When the person has done something in between, the agent is told of it before it can act. An order that the person has
   placed on the page meanwhile is not placed again, also when they say yes to the agent's question afterwards.
 - The debugger (`/debug`) shows here too what the model has read and chosen. Only its two extras that ask Claude by
@@ -59,7 +59,8 @@ in this mode too.
 | `src/chatbot/list-assistant.ts` | carries the talk on, and stops where only the person can answer |
 | `src/chatbot/claude.ts`, `purse.ts` | the model, and what it has cost |
 | `src/web/clicks.ts`, `record.ts` | note a person's press, and show who has done what |
-| `src/web/own-page.ts` | tells whether a request comes from the shop's own page. All modes use it |
+| `src/web/own-page.ts` | tells whether a request comes from the shop's own page, and lets no other page show the shop in a frame. All modes use it |
+| `src/web/question.ts` | gives each question a name of its own, so that a yes counts for no other one. All modes use it |
 
 The tests of this mode (`test/one-list.test.ts`, `test/clicks.test.ts`, `test/purse.test.ts`) play the model, so they need
-no key.
+no key. `test/question.test.ts` and `test/own-page.test.ts` start the real server, with a stand-in for Claude's service.

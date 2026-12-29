@@ -5,7 +5,7 @@
  * + assistant (single-user local demo). Endpoints:
  *   GET  /             → the chat UI (inline HTML)
  *   POST /api/chat     → { message } → a reply, or a confirmation request
- *   POST /api/confirm  → { approved, question } → resumes the paused agent run
+ *   POST /api/confirm  → { approved, id } → resumes the paused agent run, when `id` is the one of its question
  *   GET  /api/inspect  → live projected state, cursor, and the gap ledger
  *
  * Run: npm run serve   (reads .env for ANTHROPIC_API_KEY)
@@ -30,8 +30,9 @@ import { claude, paidFrom } from '../chatbot/claude.js';
 import { createListAssistant } from '../chatbot/list-assistant.js';
 import { createPurse } from '../chatbot/purse.js';
 import { notePress } from './clicks.js';
-import { isFromHere } from './own-page.js';
+import { isFromHere, NOT_IN_A_FOREIGN_FRAME } from './own-page.js';
 import { PAGE } from './page.js';
+import { createQuestions } from './question.js';
 import { happenedIn, withRecord } from './record.js';
 import { DEBUG_PAGE } from './debug-page.js';
 
@@ -75,6 +76,7 @@ interface Live {
   session: ReturnType<typeof connectShop>;
   close(): Promise<void>;
   assistant: Pick<Assistant, 'send' | 'confirm' | 'awaitingConfirmation'> & Partial<Pick<Assistant, 'trace'>>;
+  questions: ReturnType<typeof createQuestions>;
   /** Who has done what, on the one list. The other modes have none. */
   happened?(): ReturnType<typeof happenedIn>;
   /** The action-protocol feature lab + its request desk — fresh per session,
@@ -85,9 +87,10 @@ interface Live {
 async function buildLive(): Promise<Live> {
   const shop = new DressShop();
   const session = connectShop(shop);
+  const questions = createQuestions();
   if (MODE === 'list') {
     const assistant = createListAssistant((askPerson) => openOneList(shop, session, askPerson), paidFrom(purse, claude()));
-    return { shop, session, assistant, happened: () => happenedIn(assistant.trail), close: async () => assistant.close(), lab: createFeatureLab(shop) };
+    return { shop, session, assistant, questions, happened: () => happenedIn(assistant.trail), close: async () => assistant.close(), lab: createFeatureLab(shop) };
   }
   const appMcp = MODE === 'mcp' ? await connectOverMcp(session) : connectDirect(session);
   const assistant = createAssistant(session, appMcp, {
@@ -97,7 +100,7 @@ async function buildLive(): Promise<Live> {
       if (activity.length > 24) activity.shift();
     },
   });
-  return { shop, session, close: () => appMcp.close(), assistant, lab: createFeatureLab(shop) };
+  return { shop, session, close: () => appMcp.close(), assistant, questions, lab: createFeatureLab(shop) };
 }
 
 let live = await buildLive();
@@ -113,12 +116,6 @@ async function withActivity(run: () => Promise<TurnResult>): Promise<TurnResult>
   }
 }
 
-function turnToJSON(turn: TurnResult): Record<string, unknown> {
-  return turn.type === 'confirm'
-    ? { type: 'confirm', summary: turn.question.summary, affordanceId: turn.question.affordanceId }
-    : { type: 'reply', text: turn.text };
-}
-
 async function readBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk as Buffer);
@@ -128,7 +125,7 @@ async function readBody(req: http.IncomingMessage): Promise<Record<string, unkno
 
 function send(res: http.ServerResponse, status: number, body: unknown, type = 'application/json'): void {
   const payload = type === 'application/json' ? JSON.stringify(body) : String(body);
-  res.writeHead(status, { 'content-type': type });
+  res.writeHead(status, { 'content-type': type, ...NOT_IN_A_FOREIGN_FRAME });
   res.end(payload);
 }
 
@@ -136,7 +133,7 @@ const server = http.createServer((req, res) => {
   void (async () => {
     try {
       if (!isFromHere(req.headers)) return send(res, 403, { error: 'Only the page of the shop itself may do this.' });
-      const { shop, session, assistant, lab } = live; // the current instance for this request
+      const { shop, session, assistant, lab, questions } = live; // the current instance for this request
       if (req.method === 'GET' && req.url === '/') {
         return send(res, 200, MODE === 'list' ? withRecord(PAGE) : PAGE, 'text/html; charset=utf-8');
       }
@@ -344,12 +341,13 @@ const server = http.createServer((req, res) => {
               : null,
           });
         }
-        return send(res, 200, turnToJSON(await withActivity(() => assistant.send(message))));
+        questions.drop();
+        return send(res, 200, questions.show(await withActivity(() => assistant.send(message))));
       }
       if (req.method === 'POST' && req.url === '/api/confirm') {
-        const { approved, question } = await readBody(req);
-        const answer = () => (MODE === 'list' ? assistant.confirm(approved === true, String(question)) : assistant.confirm(approved === true));
-        return send(res, 200, turnToJSON(await withActivity(answer)));
+        const { approved, id } = await readBody(req);
+        const instead = questions.take(id);
+        return send(res, 200, instead ?? questions.show(await withActivity(() => assistant.confirm(approved === true))));
       }
       send(res, 404, { error: 'not found' });
     } catch (error) {

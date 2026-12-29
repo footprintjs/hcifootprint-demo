@@ -10,10 +10,9 @@ import { MODEL } from './claude.js';
 import { agentOnList } from './list-agent.js';
 
 const reply = (text: string): TurnResult => ({ type: 'reply', text });
-const asks = (summary: string): TurnResult => ({ type: 'confirm', question: { affordanceId: '', summary } });
 
 export function createListAssistant(open: (askPerson: AskPerson) => OneList, provider: LLMProvider) {
-  let question: { readonly summary: string; readonly answer: (yes: boolean) => void } | undefined;
+  let answer: ((yes: boolean) => void) | undefined;
   let running: Promise<TurnResult> | undefined;
   let waiting = new AbortController();
   let tell: (turn: TurnResult) => void = () => undefined;
@@ -21,9 +20,9 @@ export function createListAssistant(open: (askPerson: AskPerson) => OneList, pro
 
   const list = open(
     (summary) =>
-      new Promise((answer) => {
-        question = { summary, answer };
-        tell(asks(summary));
+      new Promise((resolve) => {
+        answer = resolve;
+        tell({ type: 'confirm', question: { affordanceId: '', summary } });
       }),
   );
   const thinking = agentThinkingTrace({ agent: 'Maison Stylist', model: MODEL, asker: 'you' });
@@ -44,14 +43,14 @@ export function createListAssistant(open: (askPerson: AskPerson) => OneList, pro
 
   /** Nobody waits any more, so nothing new is begun, and an open question gets no yes. */
   function stop(): void {
-    question = undefined;
+    answer = undefined;
     waiting.abort();
   }
 
   return {
     trail: list.trail,
     get awaitingConfirmation() {
-      return question !== undefined;
+      return answer !== undefined;
     },
     /** Who writes something in place of a yes has not said yes. So what was at work ends first. */
     async send(message: string): Promise<TurnResult> {
@@ -62,14 +61,12 @@ export function createListAssistant(open: (askPerson: AskPerson) => OneList, pro
       running = talk((task = message), waiting.signal);
       return next();
     },
-    /** @param toWhat The question as the person has read it. A yes counts for no other one, such as a later one with another price. */
-    async confirm(yes: boolean, toWhat?: string): Promise<TurnResult> {
-      if (!question) return reply('Nothing was waiting for a yes.');
-      const { summary, answer } = question;
-      if (summary !== toWhat) return asks(summary);
-      question = undefined;
+    async confirm(yes: boolean): Promise<TurnResult> {
+      if (!answer) return reply('Nothing was waiting for a yes.');
+      const say = answer;
+      answer = undefined;
       const soon = next();
-      answer(yes);
+      say(yes);
       return soon;
     },
     /** What the model has read and chosen since the last message, for the debugger. */

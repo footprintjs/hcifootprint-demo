@@ -120,9 +120,9 @@ export const DEBUG_PAGE = /* html */ `<!doctype html>
       var turn=await first;
       while(turn && turn.type==='confirm'){
         clearInterval(timer);
-        var approved=await askConfirm(turn.question);
+        var approved=await askConfirm(turn);
         running=true; render(); timer=setInterval(pull,500);
-        turn=await post('/api/confirm',{approved:approved});
+        turn=await post('/api/confirm',{approved:approved,id:turn.id});
       }
       if(turn && turn.type==='reply'){ $('reply').textContent='💬 '+turn.text; $('reply').hidden=false; }
       else if(turn && turn.error){ $('reply').textContent='⚠ '+turn.error; $('reply').hidden=false; }

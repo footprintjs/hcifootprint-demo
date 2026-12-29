@@ -1,0 +1,70 @@
+/** A yes counts for the question that the person has read, and for no other one. In all modes, through the real server. */
+import { afterEach, describe, expect, it } from 'vitest';
+import { createQuestions } from '../src/web/question.js';
+import { startShop } from './real-shop.js';
+import { openStandIn, type Block } from './stand-in.js';
+
+describe('an answer to a question', () => {
+  const PLACE = { type: 'confirm', question: { affordanceId: '', summary: 'Place the order?' } } as const;
+  const NOTHING = { type: 'reply', text: 'Nothing was waiting for a yes.' };
+
+  it('is for the last question, also when an earlier one had the same words', () => {
+    const questions = createQuestions();
+    const [first, second] = [questions.show(PLACE), questions.show(PLACE)] as { id: string }[];
+    expect(first).toEqual({ ...second, id: expect.any(String) });
+    expect(questions.take(first!.id)).toBe(second);
+    expect(questions.take(undefined)).toBe(second);
+    expect(questions.take(second!.id)).toBeUndefined();
+  });
+
+  it('counts once, and not after the person has written something in its place', () => {
+    const questions = createQuestions();
+    const { id } = questions.show(PLACE) as { id: string };
+    expect(questions.take(id)).toBeUndefined();
+    expect(questions.take(id)).toEqual(NOTHING);
+    const later = questions.show(PLACE) as { id: string };
+    questions.drop();
+    expect(questions.take(later.id)).toEqual(NOTHING);
+  });
+
+  it('is still awaited when an answer of the model comes in between', () => {
+    const questions = createQuestions();
+    const { id } = questions.show(PLACE) as { id: string };
+    expect(questions.show({ type: 'reply', text: 'I have stopped here.' })).toEqual({ type: 'reply', text: 'I have stopped here.' });
+    expect(questions.take(id)).toBeUndefined();
+  });
+});
+
+describe('the real server', () => {
+  const call = (name: string, input: object = {}): Block => ({ type: 'tool_use', name, input });
+  const open: (() => void)[] = [];
+  afterEach(() => open.splice(0).forEach((close) => close()));
+
+  /** The last number: how many orders there are after the yes. The second stand-in only asks, and orders nothing itself. */
+  it.each([
+    ['on the one list', 'list', [call('look'), call('ask', { action: 'checkout.place-order', input: {} })], 1],
+    ['with a tool for each skill', 'direct', [call('request_confirmation', { affordanceId: 'checkout.place-order', summary: 'Place the order?' })], 0],
+  ] as const)('takes a yes for the question that is open, and for no other: %s', async (_way, mode, asks, orders) => {
+    const model = await openStandIn([...asks, ...asks, { type: 'text', text: 'Thank you.' }]);
+    open.push(model.close);
+    const { port, stop } = await startShop(mode, model.url);
+    open.push(stop);
+    const answerTo = async (path: string, body?: object) => {
+      const response = await fetch(`http://localhost:${port}${path}`, body && { method: 'POST', body: JSON.stringify(body) });
+      return (await response.json()) as Record<string, unknown>;
+    };
+    for (const [method, args] of [['browseCatalog'], ['openDress', { dressId: 'd3' }], ['addToCart'], ['openCart'], ['checkout']]) await answerTo('/api/app', { method, args });
+
+    const first = await answerTo('/api/chat', { message: 'Order it.' });
+    const second = await answerTo('/api/chat', { message: 'Wait a moment. Now order it.' });
+    expect(second).toEqual({ ...first, type: 'confirm', id: expect.any(String) }); // the same words
+    const before = model.count();
+    expect(await answerTo('/api/confirm', { approved: true, id: first['id'] })).toEqual(second); // it still stands in another tab
+    expect(await answerTo('/api/confirm', { approved: true })).toEqual(second);
+    expect(model.count()).toBe(before);
+
+    expect(await answerTo('/api/confirm', { approved: true, id: second['id'] })).toEqual({ type: 'reply', text: 'Thank you.' });
+    expect(await answerTo('/api/confirm', { approved: true, id: second['id'] })).toEqual({ type: 'reply', text: 'Nothing was waiting for a yes.' });
+    expect((await answerTo('/api/view'))['orders']).toHaveLength(orders);
+  }, 30_000);
+});
