@@ -71,6 +71,14 @@ describe('after a yes the reply says that the order is placed', () => {
     expect((await shop.answerTo('/api/view'))['orders']).toHaveLength(1);
   }, 30_000);
 
+  it.each(['list', 'direct'] as const)('but not of one that the person has placed on the page, when the yes has ordered nothing (%s)', async (mode) => {
+    const shop = await atTheCheckout(mode, [...PURCHASE[mode].before, async () => (await shop.answerTo('/api/app', { method: 'placeOrder' }), say('As you wish.'))]);
+    const { id } = await shop.answerTo('/api/chat', { message: 'Order it.' });
+    await shop.toTheCheckout(); // with one more dress, so on the one list this yes counts no longer
+    expect(await shop.answerTo('/api/confirm', { approved: true, id })).toEqual(reply('As you wish.'));
+    expect((await shop.answerTo('/api/view'))['orders']).toHaveLength(1);
+  }, 30_000);
+
   it('but not in a fresh session, where that order is gone', async () => {
     const shop = await atTheCheckout('list', [...PURCHASE.list.before, async () => (await shop.answerTo('/api/reset', {}), say('It is ordered.'))]);
     expect(await sayYes(shop)).toEqual(reply('I have stopped here.'));
@@ -82,7 +90,8 @@ it('tells of the orders that a yes has led to and the reply does not name, and o
   const placed = createPlaced(() => orders);
   expect(placed.toldIn(reply('Hello.'))).toEqual(reply('Hello.'));
   placed.yes();
-  for (let i = 2; i <= 10; i++) orders.push({ id: `ord-${i}`, total: i });
+  for (let i = 2; i <= 11; i++) orders.push({ id: `ord-${i}`, total: i });
+  placed.byPerson(orders.at(-1)!); // this one too, meanwhile
   expect(placed.toldIn(reply('Here are ord-2 to ord-9, and ord-3, ord-4, ord-5, ord-6, ord-7, ord-8.'))).toEqual(
     reply('Order ord-10 is placed ($10). Here are ord-2 to ord-9, and ord-3, ord-4, ord-5, ord-6, ord-7, ord-8.'),
   );
@@ -94,5 +103,5 @@ it('takes the name of one order not for the one of another', () => {
   const placed = createPlaced(() => orders);
   placed.yes();
   orders.push({ id: 'ord-1', total: 1 });
-  expect(placed.toldIn(reply('Do you mean ord-10?'))).toEqual(reply('Order ord-1 is placed ($1). Do you mean ord-10?'));
+  expect(placed.toldIn(reply('Do you mean ord-10, or word-1?'))).toEqual(reply('Order ord-1 is placed ($1). Do you mean ord-10, or word-1?'));
 });

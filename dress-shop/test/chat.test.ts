@@ -50,11 +50,15 @@ describe('the chat in the terminal, when somebody writes while the model is at w
   }, 30_000);
 
   it('begins no talk of its own with a line that comes when the model is not at work', async () => {
-    const chat = await openChat([say('Here I am.')]);
+    const chat = await openChat([say('Here I am.'), say('Yes, still.')]);
     chat.write('/state\nHello');
     await chat.reads('"orderCount": 0');
     chat.write('Are you there?');
     await chat.reads('assistant> Here I am.');
-    expect(chat.model.count()).toBe(1);
+    chat.write('/state\nHello'); // now the work on a message is over
+    await chat.reads('"orderCount": 0', 2);
+    chat.write('Still there?');
+    await chat.reads('assistant> Yes, still.');
+    expect(chat.model.count()).toBe(2);
   }, 30_000);
 });

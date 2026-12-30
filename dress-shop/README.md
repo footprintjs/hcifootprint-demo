@@ -63,7 +63,7 @@ mode too.
 | `src/chatbot/list-agent.ts` | builds an AgentFootprint agent with the two tools |
 | `src/chatbot/list-assistant.ts` | carries the talk on, and stops where only the person can answer |
 | `src/chatbot/claude.ts`, `purse.ts` | the model, and what it has cost |
-| `src/chatbot/key.ts` | keeps a key from `.env` or the environment out of the error texts, on the page and in the terminal. All modes use it |
+| `src/chatbot/key.ts` | keeps the keys that the shop can use out of the error texts, on the page and in the terminal. All modes use it |
 | `src/web/clicks.ts`, `record.ts` | note a person's press, and show who has done what |
 | `src/web/own-page.ts` | tells the shop's own page from all other pages, and lets none of them show the shop in a frame. All modes use it |
 | `src/web/question.ts` | gives each question a name of its own, so that a yes comes in once, and only while that question is open. All modes use it |

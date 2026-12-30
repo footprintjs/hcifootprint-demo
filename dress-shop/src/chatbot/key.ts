@@ -1,5 +1,5 @@
 /**
- * A key is a secret. One job: keep each one that stands in the environment out of the error texts, on the page and in the terminal.
+ * A key is a secret. One job: keep those that this program can use out of the error texts, on the page and in the terminal.
  * A key that cannot be sent, for example with a line break inside, is quoted in full by the library that refuses it.
  */
 import { format } from 'node:util';

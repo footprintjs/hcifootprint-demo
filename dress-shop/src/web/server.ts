@@ -301,7 +301,7 @@ const server = http.createServer((req, res) => {
             case 'addToCart': shop.addToCart(); break;
             case 'openCart': shop.openCart(); break;
             case 'checkout': shop.checkout(); break;
-            case 'placeOrder': shop.placeOrder(); break;
+            case 'placeOrder': placed.byPerson(shop.placeOrder()); break;
             case 'openOrders': shop.openOrders(); break;
             case 'checkOrderStatus': shop.checkOrderStatus(String(args?.['orderId'] ?? '')); break;
             case 'navigate': shop.navigate(String(args?.['page'] ?? 'home') as Parameters<typeof shop.navigate>[0]); break;
