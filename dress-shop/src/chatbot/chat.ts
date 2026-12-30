@@ -10,6 +10,7 @@ import { connectShop } from '../agent-layer/connect.js';
 import { connectOverMcp } from '../agent-layer/mcp-bridge.js';
 import { createFeatureLab } from '../action-layer/scenes.js';
 import { loadDotEnv } from './env.js';
+import { keepKeysOutOfTerminal } from './key.js';
 import { createAssistant } from './assistant.js';
 
 /**
@@ -46,6 +47,7 @@ async function runRequestLoop(
 }
 
 loadDotEnv();
+keepKeysOutOfTerminal();
 
 async function main(): Promise<void> {
   const shop = new DressShop();
@@ -99,7 +101,8 @@ async function main(): Promise<void> {
 main().catch((error) => {
   if (String(error).toLowerCase().includes('api key') || String(error).includes('401')) {
     console.error('No usable Claude API key. Copy .env.template to .env and add ANTHROPIC_API_KEY.');
-    process.exit(1);
+  } else {
+    console.error(error); // thrown on, it would come into the terminal without a look for the key
   }
-  throw error;
+  process.exit(1);
 });

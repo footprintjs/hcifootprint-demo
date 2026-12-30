@@ -29,6 +29,7 @@ import { loadDotEnv } from '../chatbot/env.js';
 import { createAssistant } from '../chatbot/assistant.js';
 import type { Assistant, TurnResult } from '../chatbot/assistant.js';
 import { claude, paidFrom } from '../chatbot/claude.js';
+import { keepKeysOutOfTerminal, withoutKeys } from '../chatbot/key.js';
 import { createListAssistant } from '../chatbot/list-assistant.js';
 import { createPurse } from '../chatbot/purse.js';
 import { notePress } from './clicks.js';
@@ -39,6 +40,7 @@ import { happenedIn, withRecord } from './record.js';
 import { debugPage } from './debug-page.js';
 
 loadDotEnv();
+keepKeysOutOfTerminal();
 
 // HCI_MODE=direct → the assistant calls the session in-process; anything else
 // (default) → it drives the session over a REAL MCP connection (see mcp-bridge).
@@ -125,8 +127,10 @@ async function readBody(req: http.IncomingMessage): Promise<Record<string, unkno
   return raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
 }
 
+/** Every answer leaves here, so no error text gets past without a look for the key. */
 function send(res: http.ServerResponse, status: number, body: unknown, type = 'application/json'): void {
-  const payload = type === 'application/json' ? JSON.stringify(body) : String(body);
+  const safe = (name: string, value: unknown) => (name === 'error' && typeof value === 'string' ? withoutKeys(value) : value);
+  const payload = type === 'application/json' ? JSON.stringify(body, safe) : String(body);
   res.writeHead(status, { 'content-type': type, ...NOT_IN_A_FOREIGN_FRAME });
   res.end(payload);
 }
