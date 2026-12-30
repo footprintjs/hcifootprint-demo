@@ -4,18 +4,24 @@
  *
  * Note on the inline <script>: like in page.ts, it joins strings and has no template interpolation.
  */
-import type { Trail } from 'foottrailjs';
+import type { StepRow, Trail } from 'foottrailjs';
 
 const LATEST = 40;
 
+/** What was sent along. Not beside a yes: the question did not hold it, so nobody has said yes to it. */
+function sentWith({ input, approved }: StepRow): string {
+  const { payload } = (input ?? {}) as { payload?: unknown };
+  return approved === undefined && typeof payload === 'object' ? Object.values(payload ?? {}).join(', ') : '';
+}
+
 /** The latest steps of the list, as the panel shows them. */
 export const happenedIn = (trail: Pick<Trail, 'steps'>) =>
-  trail.steps().slice(-LATEST).map(({ action, does, input, by, approved, ended }) => ({
-    what: does ?? action,
-    with: Object.values((input as { payload?: object } | undefined)?.payload ?? {}).join(', '),
-    by: by.kind,
-    approvedBy: approved?.kind,
-    ended,
+  trail.steps().slice(-LATEST).map((step) => ({
+    what: step.does ?? step.action,
+    with: sentWith(step),
+    by: step.by.kind,
+    approvedBy: step.approved?.kind,
+    ended: step.ended,
   }));
 
 const PANEL = /* html */ `

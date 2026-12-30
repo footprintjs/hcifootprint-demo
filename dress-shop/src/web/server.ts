@@ -364,7 +364,8 @@ const PORT = Number(process.env['PORT'] ?? 5178);
 server.listen(PORT, '127.0.0.1', () => {
   const transport = MODE === 'list' ? `one list, stops after about ${purse.most} dollars` : MODE === 'mcp' ? 'over MCP (real protocol)' : 'direct (in-process, no MCP)';
   console.log(`\n  dress-shop assistant [${transport}] → http://localhost:${PORT}`);
-  console.log(`  debugger: /debug  ·  semantic tool-scoring: ${embedder ? 'ON (embedding model)' : 'off (set OPENAI_API_KEY to enable)'}\n`);
+  const scoring = MODE === 'list' ? '' : `  ·  semantic tool-scoring: ${embedder ? 'ON (embedding model)' : 'off (set OPENAI_API_KEY to enable)'}`;
+  console.log(`  debugger: /debug${scoring}\n`);
   console.log('  Try: "find me a red floral dress and buy it" — you\'ll be asked to confirm the order.');
   console.log('  The right panel shows live app state and the gap ledger.\n');
 });

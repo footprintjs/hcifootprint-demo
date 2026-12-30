@@ -33,8 +33,8 @@ it.each([
   ['GET', '/api/trace', false],
   ['GET', '/debugger', false],
   ['POST', '/', false],
-])('a link on another page opens the two pages and nothing else: %s %s', (method, url, may) => {
-  expect(isFromHere({ method, url, headers: { host: 'localhost:5180', 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'document' } })).toBe(may);
+])('a link on another page opens the two pages and nothing else, and so does a typed address: %s %s', (method, url, may) => {
+  for (const site of ['cross-site', 'none']) expect(isFromHere({ method, url, headers: { host: 'localhost:5180', 'sec-fetch-site': site, 'sec-fetch-dest': 'document' } })).toBe(may);
 });
 
 it('the debugger runs a script of another site only when it is the one that we know', () => {

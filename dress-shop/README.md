@@ -41,9 +41,9 @@ session context. `.env` is gitignored; only `.env.template` is committed.
 npm run serve:list      # http://localhost:5180, with Claude Haiku 5.5. After each start it may spend about MOST_DOLLARS (default 1).
 ```
 
-Here all that can be done in the shop stands in one list ([FootTrail](https://github.com/footprintjs/foottrailjs)), for
-the person and the agent alike, and so does all that has happened. The page shows it on the left. `src/app` is untouched
-in this mode too.
+Here the actions of the shop stand in one list ([FootTrail](https://github.com/footprintjs/foottrailjs)), for the person
+and the agent alike, and so does all that has happened. The page shows that on the left. `src/app` is untouched in this
+mode too.
 
 - The agent has two tools, `look` and `ask`, whatever the shop offers.
 - Before an order the shop asks the person by itself, in its own words: the dresses and the price. What the model sends
@@ -66,5 +66,6 @@ in this mode too.
 | `src/web/own-page.ts` | tells the shop's own page from all other pages, and lets none of them show the shop in a frame. All modes use it |
 | `src/web/question.ts` | gives each question a name of its own, so that a yes comes in once, and only while that question is open. All modes use it |
 
-No test of this mode needs a key. `test/one-list.test.ts` and `test/clicks.test.ts` play the model. `test/purse.test.ts`,
-`test/question.test.ts` and `test/own-page.test.ts` start the real server too, with a stand-in for Claude's service.
+No test of this mode needs a key. `test/one-list.test.ts` and `test/clicks.test.ts` play the model. `test/purse.test.ts` and
+`test/question.test.ts` start the real server too, with a stand-in for Claude's service. `test/own-page.test.ts` starts it
+without one, as it asks Claude nothing.

@@ -44,7 +44,7 @@ describe('the real server', () => {
   afterEach(() => open.splice(0).forEach((close) => close()));
 
   /** The shop with one dress at the checkout, and a model that plays these answers. */
-  async function atTheCheckout(mode: 'list' | 'direct', answers: readonly Block[]) {
+  async function atTheCheckout(mode: 'list' | 'direct', answers: Parameters<typeof openStandIn>[0]) {
     const model = await openStandIn(answers);
     open.push(model.close);
     const { port, stop } = await startShop(mode, model.url);
@@ -53,8 +53,11 @@ describe('the real server', () => {
       const response = await fetch(`http://localhost:${port}${path}`, body && { method: 'POST', body: JSON.stringify(body) });
       return (await response.json()) as Record<string, unknown>;
     };
-    for (const [method, args] of [['browseCatalog'], ['openDress', { dressId: 'd3' }], ['addToCart'], ['openCart'], ['checkout']]) await answerTo('/api/app', { method, args });
-    return { model, answerTo };
+    const toTheCheckout = async () => {
+      for (const [method, args] of [['browseCatalog'], ['openDress', { dressId: 'd3' }], ['addToCart'], ['openCart'], ['checkout']]) await answerTo('/api/app', { method, args });
+    };
+    await toTheCheckout();
+    return { model, answerTo, toTheCheckout };
   }
 
   /** The last number: how many orders there are after the yes. The second stand-in only asks, and orders nothing itself. */
@@ -92,5 +95,21 @@ describe('the real server', () => {
     expect(await answerTo('/api/chat', { message: 'What is in my cart?' })).toEqual({ type: 'reply', text: 'I have to ask you first.' });
     expect(model.count()).toBe(4);
     expect((await answerTo('/api/view'))['orders']).toEqual([]);
+  }, 30_000);
+
+  it('takes one yes for one order with a tool for each skill too, also when the person fills the cart again meanwhile', async () => {
+    const shop = await atTheCheckout('direct', [MAY_I, ORDER, async () => (await shop.toTheCheckout(), ORDER), say('Thank you.')]);
+    const { id } = await shop.answerTo('/api/chat', { message: 'Order it.' });
+    expect(await shop.answerTo('/api/confirm', { approved: true, id })).toEqual({ type: 'reply', text: 'Thank you.' });
+    expect(await shop.answerTo('/api/view')).toMatchObject({ orders: [{ total: 120 }], cart: [{ price: 120 }] });
+  }, 30_000);
+
+  it('keeps a yes while the model is at work, also when the person writes something too early', async () => {
+    let early: Record<string, unknown> = {};
+    const shop = await atTheCheckout('direct', [MAY_I, async () => ((early = await shop.answerTo('/api/chat', { message: 'Thank you!' })), ORDER), say('It is ordered.')]);
+    const { id } = await shop.answerTo('/api/chat', { message: 'Order it.' });
+    expect(await shop.answerTo('/api/confirm', { approved: true, id })).toEqual({ type: 'reply', text: 'It is ordered.' });
+    expect(early).toHaveProperty('error');
+    expect((await shop.answerTo('/api/view'))['orders']).toHaveLength(1);
   }, 30_000);
 });

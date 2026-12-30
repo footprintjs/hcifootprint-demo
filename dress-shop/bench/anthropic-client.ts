@@ -3,10 +3,10 @@
  *
  * Why this file exists rather than calling `anthropic({...})` directly: the
  * framework resolves `@anthropic-ai/sdk` by NODE RESOLUTION FROM ITS OWN
- * LOCATION, and this repo consumes the framework as a `file:` link to a sibling
- * checkout. So the SDK has to be installed in THAT checkout, not this one —
- * an invisible cross-repo dependency that breaks the bench whenever the sibling
- * repo's node_modules is reinstalled without the optional peer. It broke here.
+ * LOCATION, and this repo used to take the framework from a folder beside it.
+ * So the SDK had to be installed in THAT folder, not this one — an invisible
+ * cross-repo dependency that broke the bench whenever that folder was
+ * reinstalled without the optional peer. The framework comes from npm now.
  *
  * The fix is to stop depending on where the framework happens to look: this
  * repo declares `@anthropic-ai/sdk` itself, constructs the client, and hands it

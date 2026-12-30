@@ -56,6 +56,24 @@ describe("a person's press beside the one list", () => {
     expect(trail.steps().flatMap(({ by, ended }) => (by.kind === 'user' ? [ended] : []))).toEqual(['done', 'done', 'done', 'done']);
   });
 
+  it.each<[button: string, method: string, press: (shop: DressShop) => unknown, args?: Record<string, unknown>]>([
+    ['the tab Home', 'navigate', (shop) => shop.navigate('home'), { page: 'home' }],
+    ['"Back"', 'navigate', (shop) => shop.navigate('catalog'), { page: 'catalog' }],
+    ['the tab Catalog', 'browseCatalog', (shop) => shop.browseCatalog()],
+  ])('stands there as the one of a person also when it only leads to a page: %s', async (_button, method, press, args) => {
+    const shop = new DressShop();
+    const session = connectShop(shop);
+    const { trail } = openOneList(shop, session, async () => false);
+    shop.navigate('cart');
+    const before = trail.steps().length;
+    for (let times = 0; times < 2; times += 1) {
+      notePress(session, method, args);
+      press(shop);
+    }
+    expect(trail.steps().slice(before).map(({ by, ended }) => [by.kind, ended])).toEqual([['user', 'done']]); // the second time leads nowhere
+    expect(trail.state()).toMatchObject({ youAreOn: shop.state.page });
+  });
+
   it('stands in the list as the one of a person', async () => {
     const shop = new DressShop();
     const session = connectShop(shop);

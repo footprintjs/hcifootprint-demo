@@ -27,12 +27,14 @@ function inPieces({ content: [block], stop_reason, ...message }: ReturnType<type
   ].map((piece) => `event: ${piece.type}\ndata: ${JSON.stringify(piece)}\n\n`).join('');
 }
 
-export async function openStandIn(blocks: readonly Block[]) {
+/** @param blocks Its answers. One can also be made when it is asked for, so that something happens before it. */
+export async function openStandIn(blocks: readonly (Block | (() => Promise<Block>))[]) {
   let count = 0;
   const service = createServer(async (req, res) => {
     let asked = '';
     for await (const part of req) asked += part;
-    const answer = whole(blocks[count]!, (count += 1));
+    const block = blocks[count++]!;
+    const answer = whole(typeof block === 'function' ? await block() : block, count);
     const wantsPieces = (JSON.parse(asked) as { stream?: boolean }).stream === true;
     res.writeHead(200, { 'content-type': wantsPieces ? 'text/event-stream' : 'application/json' });
     res.end(wantsPieces ? inPieces(answer) : JSON.stringify(answer));

@@ -18,11 +18,14 @@ const ACTION: Readonly<Record<string, string>> = {
 };
 /** The tabs above the page lead to a page by its name. */
 const TAB: Readonly<Record<string, string>> = { cart: 'go-to-cart', orders: 'view-orders' };
+/** This one leads to a page too, from wherever it is pressed. */
+const PAGE: Readonly<Record<string, string>> = { browseCatalog: 'catalog' };
 
 export function notePress(session: InteractionSession, method: string, args: Readonly<Record<string, unknown>> = {}): void {
-  const { page, ...payload } = args;
+  const { page = PAGE[method], ...payload } = args;
   const action = method === 'navigate' ? TAB[String(page)] : ACTION[method];
-  if (action === undefined) return;
   // `invoke: false`: the session writes down the press and runs nothing.
-  session.fire(action, { source: 'user', invoke: false, ...(Object.keys(payload).length > 0 && { payload }) });
+  const isNoted = action !== undefined && session.fire(action, { source: 'user', invoke: false, ...(Object.keys(payload).length > 0 && { payload }) }).ok;
+  // The map has no action for the tab Home, for "Back", and for the dresses from another page. This says who has gone there.
+  if (!isNoted && page !== undefined) session.sync(String(page), { principal: 'user' });
 }
