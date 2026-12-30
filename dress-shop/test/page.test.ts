@@ -63,18 +63,22 @@ describe.skipIf(!browser).each(['list', 'direct'] as const)('a question on the p
   }, 60_000);
 
   it('goes for good as soon as the person writes something in place of a yes', async () => {
-    let whileAtWork: number | undefined;
-    const shop = await atTheCheckout(mode, [...before, async () => ((whileAtWork = await chat.questions()), say('I wait.'))]);
+    const seen: number[] = [];
+    const whileAtWork = async () => {
+      seen.push(await chat.questions());
+      await chat.write('[lab on]'); // that does not bring it back
+      await chat.reads('feature lab: ON');
+      seen.push(await chat.questions());
+      return say('I wait.');
+    };
+    const shop = await atTheCheckout(mode, [...before, whileAtWork]);
     const chat = await openChat(shop.url);
 
     await chat.write('Order it.');
     await chat.reads('Place the order');
     await chat.write('Wait a moment.');
     await chat.reads('I wait.');
-    expect(whileAtWork).toBe(0);
-    await chat.write('[lab on]');
-    await chat.reads('feature lab: ON');
-    expect(await chat.questions()).toBe(0);
+    expect([...seen, await chat.questions()]).toEqual([0, 0, 0]);
     expect(chat.faults).toEqual([]);
   }, 60_000);
 });

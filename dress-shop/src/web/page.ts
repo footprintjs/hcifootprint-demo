@@ -528,9 +528,10 @@ function renderTurn(turn){
 $('f').onsubmit=async function(e){
   e.preventDefault(); var msg=$('m').value.trim(); if(!msg) return; $('m').value='';
   // Whoever writes in place of a yes has not said yes. A word for the lab is no part of the talk: the question stays open, and comes back.
-  var cards=$('log').querySelectorAll('.confirm'); cards.forEach(function(card){ card.hidden=true; });
+  var cards=$('log').querySelectorAll('.confirm'), shown=$('log').querySelectorAll('.confirm:not([hidden])');
+  shown.forEach(function(card){ card.hidden=true; });
   add('user',msg); var turn=await withStatus(function(){ return post('/api/chat',{message:msg}); });
-  cards.forEach(function(card){ if(turn.type==='lab') card.hidden=false; else card.remove(); });
+  if(turn.type==='lab') shown.forEach(function(card){ card.hidden=false; }); else cards.forEach(function(card){ card.remove(); });
   renderTurn(turn); refresh();
 };
 
