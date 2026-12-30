@@ -7,6 +7,8 @@
  *   POST /api/chat     → { message } → a reply, or a confirmation request
  *   POST /api/confirm  → { approved, id } → resumes the paused agent run, when `id` is the one of its question
  *   GET  /api/inspect  → live projected state, cursor, and the gap ledger
+ * The /api addresses answer the shop's own pages and programs on this computer (curl), but not the address line of a browser.
+ * See own-page.ts.
  *
  * Run: npm run serve   (reads .env for ANTHROPIC_API_KEY)
  */

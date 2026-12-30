@@ -28,7 +28,8 @@ npm run chat        # commit 3: the assistant
 ```
 
 `npm run serve` opens the same shop as a web page, with the assistant beside it. It talks on your key, so no other computer
-and no other web page gets an answer from it.
+and no other web page gets an answer from it. Its `/api` addresses answer the shop's own pages and programs on this computer
+(`curl http://localhost:5178/api/inspect`), but not the address line of a browser.
 
 Neither `npm run chat` nor `npm run serve` has a limit in dollars. The shop on one list, below, has one.
 
