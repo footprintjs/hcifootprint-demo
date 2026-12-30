@@ -14,7 +14,7 @@ async function openChat(answers: Parameters<typeof openStandIn>[0]) {
   onTestFinished(stop);
   /** Waits until that stands there so many times. */
   const reads = (text: string, times = 1) => vi.waitFor(() => expect(terminal().split(text)).toHaveLength(times + 1), 15_000);
-  return { write, reads };
+  return { model, write, reads };
 }
 
 describe('the chat in the terminal, when somebody writes while the model is at work', () => {
@@ -39,5 +39,14 @@ describe('the chat in the terminal, when somebody writes while the model is at w
     await chat.reads('assistant> I have to ask you again.');
     chat.write('/state');
     await chat.reads('"orderCount": 0');
+  }, 30_000);
+
+  it('begins no talk of its own with a line that comes when the model is not at work', async () => {
+    const chat = await openChat([say('Here I am.')]);
+    chat.write('/state\nHello');
+    await chat.reads('"orderCount": 0');
+    chat.write('Are you there?');
+    await chat.reads('assistant> Here I am.');
+    expect(chat.model.count()).toBe(1);
   }, 30_000);
 });

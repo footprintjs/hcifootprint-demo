@@ -55,6 +55,13 @@ describe('a reply that ends early after a yes says that the order is placed', ()
     expect(await shop.answerTo('/api/confirm', { approved: true, id })).toEqual({ error: expect.stringMatching(/^Order ord-1 is placed \(\$120\)\. Order ord-2 is placed \(\$120\)\. /) });
   }, 30_000);
 
+  it('but not after a no, when the person places it on the page', async () => {
+    const shop = await atTheCheckout('list', [...PURCHASE.list.before, async () => (await shop.answerTo('/api/app', { method: 'placeOrder' }), say(''))]);
+    const { id } = await shop.answerTo('/api/chat', { message: 'Order it.' });
+    expect(await shop.answerTo('/api/confirm', { approved: false, id })).toEqual(reply('The model has given no answer.'));
+    expect((await shop.answerTo('/api/view'))['orders']).toHaveLength(1);
+  }, 30_000);
+
   it('but not in a fresh session, where that order is gone', async () => {
     const shop = await atTheCheckout('list', [...PURCHASE.list.before, async () => (await shop.answerTo('/api/reset', {}), say('It is ordered.'))]);
     expect(await sayYes(shop)).toEqual(reply('I have stopped here.'));
