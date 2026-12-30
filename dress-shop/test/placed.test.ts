@@ -57,11 +57,15 @@ describe('after a yes the reply says that the order is placed', () => {
     expect(await shop.answerTo('/api/confirm', { approved: true, id })).toEqual({ error: expect.stringMatching(/^Order ord-1 is placed \(\$120\)\. Order ord-2 is placed \(\$120\)\. /) });
   }, 30_000);
 
-  it('also when the model has asked the next question first, and the person writes something in place of an answer', async () => {
+  it.each([
+    ['writes something in place of an answer', '/api/chat', { message: 'No more, please.' }],
+    ['says no to it', '/api/confirm', { approved: false }],
+  ] as const)('also when the model has asked the next question first, and the person %s', async (_what, path, answer) => {
     const [look, ask] = PURCHASE.list.before;
     const shop = await atTheCheckout('list', [look!, ask!, async () => (await shop.toTheCheckout(), look!), ask!, say('As you wish.')]);
-    expect(await sayYes(shop)).toHaveProperty('id'); // the next question
-    expect(await shop.answerTo('/api/chat', { message: 'No more, please.' })).toEqual(reply('Order ord-1 is placed ($120). As you wish.'));
+    const { id } = await sayYes(shop); // of the next question
+    expect(id).toEqual(expect.any(String));
+    expect(await shop.answerTo(path, { ...answer, id })).toEqual(reply('Order ord-1 is placed ($120). As you wish.'));
   }, 30_000);
 
   it('but not after a no, when the person places it on the page', async () => {
