@@ -67,8 +67,9 @@ mode too.
 | `src/web/clicks.ts`, `record.ts` | note a person's press, and show who has done what |
 | `src/web/own-page.ts` | tells the shop's own page from all other pages, and lets none of them show the shop in a frame. All modes use it |
 | `src/web/question.ts` | gives each question a name of its own, so that a yes comes in once, and only while that question is open. All modes use it |
+| `src/web/placed.ts` | says that an order is placed, when the reply after a yes ends before the model has told of it. All modes use it |
 
-No test of this mode needs a key. `test/one-list.test.ts` and `test/clicks.test.ts` play the model. `test/purse.test.ts` and
-`test/question.test.ts` start the real server too, with a stand-in for Claude's service. `test/own-page.test.ts` and
-`test/key.test.ts` start it without one, as nothing of theirs reaches Claude. `test/page.test.ts` uses the page in Google
-Chrome. Where there is no Chrome it is skipped, but not on GitHub.
+No test of this mode needs a key. `test/one-list.test.ts` and `test/clicks.test.ts` play the model. `test/purse.test.ts`,
+`test/question.test.ts` and `test/placed.test.ts` start the real server too, with a stand-in for Claude's service.
+`test/own-page.test.ts` and `test/key.test.ts` start it without one, as nothing of theirs reaches Claude. `test/page.test.ts`
+uses the page in Google Chrome. Where there is no Chrome it is skipped, but not on GitHub.

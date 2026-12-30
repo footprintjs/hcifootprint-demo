@@ -4,6 +4,9 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 export type Block = { type: 'text'; text: string } | { type: 'tool_use'; name: string; input: object };
+/** In place of an answer. The shop does not ask again after this one, as it would after a broken line. */
+export const NO_CREDIT = { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low.' } } as const;
+type Answer = Block | typeof NO_CREDIT;
 
 const USAGE = { input_tokens: 1, output_tokens: 1 };
 
@@ -27,14 +30,19 @@ function inPieces({ content: [block], stop_reason, ...message }: ReturnType<type
   ].map((piece) => `event: ${piece.type}\ndata: ${JSON.stringify(piece)}\n\n`).join('');
 }
 
-/** @param blocks Its answers. One can also be made when it is asked for, so that something happens before it. */
-export async function openStandIn(blocks: readonly (Block | (() => Promise<Block>))[]) {
+/** @param answers One can also be made when it is asked for, so that something happens before it. */
+export async function openStandIn(answers: readonly (Answer | (() => Promise<Answer>))[]) {
   let count = 0;
   const service = createServer(async (req, res) => {
     let asked = '';
     for await (const part of req) asked += part;
-    const block = blocks[count++]!;
-    const answer = whole(typeof block === 'function' ? await block() : block, count);
+    const next = answers[count++]!;
+    const block = typeof next === 'function' ? await next() : next;
+    if (block.type === 'error') {
+      res.writeHead(400, { 'content-type': 'application/json' }).end(JSON.stringify(block));
+      return;
+    }
+    const answer = whole(block, count);
     const wantsPieces = (JSON.parse(asked) as { stream?: boolean }).stream === true;
     res.writeHead(200, { 'content-type': wantsPieces ? 'text/event-stream' : 'application/json' });
     res.end(wantsPieces ? inPieces(answer) : JSON.stringify(answer));

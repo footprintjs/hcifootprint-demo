@@ -10,13 +10,16 @@ export const MODEL = 'claude-haiku-5-5';
  */
 export const claude = (): LLMProvider => anthropic({ parallelToolCalls: false, timeout: 120_000 });
 
+/** What stands in place of an answer once the purse is empty. */
+export const limitReached = ({ most }: Pick<Purse, 'most'>) => `I have stopped: the limit of ${most} dollars is reached.`;
+
 export function paidFrom(purse: Purse, model: LLMProvider): LLMProvider {
   return {
     ...model,
     stream: undefined, // what comes in pieces would go past the purse
     async complete(request, hooks) {
       if (purse.isEmpty()) {
-        return { content: `I have stopped: the limit of ${purse.most} dollars is reached.`, toolCalls: [], usage: { input: 0, output: 0 }, stopReason: 'end_turn' };
+        return { content: limitReached(purse), toolCalls: [], usage: { input: 0, output: 0 }, stopReason: 'end_turn' };
       }
       // It costs the same when nobody waits for it any more. So it runs to its end, and is paid.
       const answer = await model.complete({ ...request, signal: undefined }, hooks);

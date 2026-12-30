@@ -28,13 +28,14 @@ import { createFeatureLab } from '../action-layer/scenes.js';
 import { loadDotEnv } from '../chatbot/env.js';
 import { createAssistant } from '../chatbot/assistant.js';
 import type { Assistant, TurnResult } from '../chatbot/assistant.js';
-import { claude, paidFrom } from '../chatbot/claude.js';
+import { claude, limitReached, paidFrom } from '../chatbot/claude.js';
 import { keepKeysOutOfTerminal, withoutKeys } from '../chatbot/key.js';
-import { createListAssistant } from '../chatbot/list-assistant.js';
+import { createListAssistant, NO_ANSWER, STOPPED } from '../chatbot/list-assistant.js';
 import { createPurse } from '../chatbot/purse.js';
 import { notePress } from './clicks.js';
 import { isFromHere, NOT_IN_A_FOREIGN_FRAME } from './own-page.js';
 import { PAGE } from './page.js';
+import { createPlaced } from './placed.js';
 import { createQuestions } from './question.js';
 import { happenedIn, withRecord } from './record.js';
 import { debugPage } from './debug-page.js';
@@ -50,6 +51,8 @@ keepKeysOutOfTerminal();
 // session does not fill the purse again.
 const MODE: 'mcp' | 'direct' | 'list' = process.env['HCI_MODE'] === 'list' ? 'list' : process.env['HCI_MODE'] === 'direct' ? 'direct' : 'mcp';
 const purse = createPurse(Number(process.env['MOST_DOLLARS'] ?? 1));
+// What a reply says when it has ended before the model was through. The older modes show an empty one, when the model gives no answer.
+const EARLY = [STOPPED, NO_ANSWER, limitReached(purse), ''];
 
 // Serve the LOCAL AgentThinkingUI build (not the CDN) so the debugger uses our
 // hardened proxy behavior + works offline. Read once at boot.
@@ -81,6 +84,8 @@ interface Live {
   close(): Promise<void>;
   assistant: Pick<Assistant, 'send' | 'confirm' | 'awaitingConfirmation'> & Partial<Pick<Assistant, 'trace'>>;
   questions: ReturnType<typeof createQuestions>;
+  /** Which orders a yes has led to, for a reply that ends before the model has told of them. */
+  placed: ReturnType<typeof createPlaced>;
   /** Who has done what, on the one list. The other modes have none. */
   happened?(): ReturnType<typeof happenedIn>;
   /** The action-protocol feature lab + its request desk — fresh per session,
@@ -92,9 +97,10 @@ async function buildLive(): Promise<Live> {
   const shop = new DressShop();
   const session = connectShop(shop);
   const questions = createQuestions();
+  const placed = createPlaced(() => shop.state.orders, EARLY);
   if (MODE === 'list') {
     const assistant = createListAssistant((askPerson) => openOneList(shop, session, askPerson), paidFrom(purse, claude()));
-    return { shop, session, assistant, questions, happened: () => happenedIn(assistant.trail), close: async () => assistant.close(), lab: createFeatureLab(shop) };
+    return { shop, session, assistant, questions, placed, happened: () => happenedIn(assistant.trail), close: async () => assistant.close(), lab: createFeatureLab(shop) };
   }
   const appMcp = MODE === 'mcp' ? await connectOverMcp(session) : connectDirect(session);
   const assistant = createAssistant(session, appMcp, {
@@ -104,7 +110,7 @@ async function buildLive(): Promise<Live> {
       if (activity.length > 24) activity.shift();
     },
   });
-  return { shop, session, close: () => appMcp.close(), assistant, questions, lab: createFeatureLab(shop) };
+  return { shop, session, close: () => appMcp.close(), assistant, questions, placed, lab: createFeatureLab(shop) };
 }
 
 let live = await buildLive();
@@ -137,9 +143,10 @@ function send(res: http.ServerResponse, status: number, body: unknown, type = 'a
 
 const server = http.createServer((req, res) => {
   void (async () => {
+    let untold = () => ''; // stands before the text of an error, when it is one that ends a reply
     try {
       if (!isFromHere(req)) return send(res, 403, { error: 'Only the page of the shop itself may do this.' });
-      const { shop, session, assistant, lab, questions } = live; // the current instance for this request
+      const { shop, session, assistant, lab, questions, placed } = live; // the current instance for this request
       if (req.method === 'GET' && req.url === '/') {
         return send(res, 200, MODE === 'list' ? withRecord(PAGE) : PAGE, 'text/html; charset=utf-8');
       }
@@ -225,6 +232,7 @@ const server = http.createServer((req, res) => {
         const old = live;
         live = await buildLive();
         activity = [];
+        old.placed.take(); // its orders are gone with it
         await old.close().catch(() => undefined);
         return send(res, 200, { ok: true });
       }
@@ -348,19 +356,23 @@ const server = http.createServer((req, res) => {
           });
         }
         questions.drop();
-        return send(res, 200, questions.show(await withActivity(() => assistant.send(message))));
+        untold = placed.take;
+        return send(res, 200, questions.show(placed.toldIn(await withActivity(() => assistant.send(message)))));
       }
       if (req.method === 'POST' && req.url === '/api/confirm') {
         const { approved, id } = await readBody(req);
         const instead = questions.take(id);
-        return send(res, 200, instead ?? questions.show(await withActivity(() => assistant.confirm(approved === true))));
+        if (instead) return send(res, 200, instead);
+        untold = placed.take;
+        if (approved === true) placed.yes();
+        return send(res, 200, questions.show(placed.toldIn(await withActivity(() => assistant.confirm(approved === true)))));
       }
       send(res, 404, { error: 'not found' });
     } catch (error) {
       const message = String(error);
       const credProblem = /api key|authentication|401/i.test(message);
       send(res, credProblem ? 401 : 500, {
-        error: credProblem ? 'No usable Claude API key — put ANTHROPIC_API_KEY in dress-shop/.env.' : message,
+        error: untold() + (credProblem ? 'No usable Claude API key — put ANTHROPIC_API_KEY in dress-shop/.env.' : message),
       });
     }
   })();

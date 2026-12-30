@@ -1,0 +1,72 @@
+/** When a yes has led to an order and the reply ends before the model has told of it, the reply tells of it. Through the real server. */
+import { describe, expect, it } from 'vitest';
+import { createPlaced } from '../src/web/placed.js';
+import { atTheCheckout, PURCHASE, say } from './at-the-checkout.js';
+import { NO_CREDIT } from './stand-in.js';
+
+type Shop = Awaited<ReturnType<typeof atTheCheckout>>;
+async function sayYes({ answerTo }: Shop) {
+  const { id } = await answerTo('/api/chat', { message: 'Order it.' });
+  return answerTo('/api/confirm', { approved: true, id });
+}
+const reply = (text: string) => ({ type: 'reply', text }) as const;
+
+describe('a reply that ends early after a yes says that the order is placed', () => {
+  it('at the limit, and says it once', async () => {
+    const shop = await atTheCheckout('list', PURCHASE.list.before, { MOST_DOLLARS: '0.000001' }); // that is enough for two answers
+    const text = 'I have stopped: the limit of 0.000001 dollars is reached.';
+    expect(await sayYes(shop)).toEqual(reply(`Order ord-1 is placed ($120). ${text}`));
+    expect(await shop.answerTo('/api/chat', { message: 'And now?' })).toEqual(reply(text));
+  }, 30_000);
+
+  const creditError = { error: expect.stringMatching(/^Order ord-1 is placed \(\$120\)\. .*credit balance is too low/) };
+  it.each([
+    ['on an error, on the one list', 'list', NO_CREDIT, creditError],
+    ['on an error, with a tool for each skill', 'direct', NO_CREDIT, creditError],
+    ['without an answer of the model, on the one list', 'list', say(''), reply('Order ord-1 is placed ($120). The model has given no answer.')],
+    ['without an answer of the model, with a tool for each skill', 'direct', say(''), reply('Order ord-1 is placed ($120).')],
+  ] as const)('%s', async (_when, mode, end, told) => {
+    const { before, after } = PURCHASE[mode];
+    expect(await sayYes(await atTheCheckout(mode, [...before, ...after, end]))).toEqual(told);
+  }, 30_000);
+
+  it('at "Stop!" on the one list', async () => {
+    let askAgain = () => {};
+    const askedAgain = new Promise<void>((resolve) => { askAgain = resolve; });
+    let stopped: Promise<unknown> | undefined;
+    const lastWords = async () => ((stopped = shop.answerTo('/api/chat', { message: 'Stop!' })), await askedAgain, say('It is ordered.'));
+    const shop = await atTheCheckout('list', [...PURCHASE.list.before, lastWords, async () => (askAgain(), say('All right.'))]);
+    expect(await sayYes(shop)).toEqual(reply('Order ord-1 is placed ($120). I have stopped here.'));
+    expect(await stopped).toEqual(reply('All right.'));
+  }, 30_000);
+
+  it('at "Stop!" with a tool for each skill, where the model works on and only that message ends', async () => {
+    let stopped: unknown;
+    const { before, after } = PURCHASE.direct;
+    const shop = await atTheCheckout('direct', [...before, ...after, async () => ((stopped = await shop.answerTo('/api/chat', { message: 'Stop!' })), say('It is ordered.'))]);
+    expect(await sayYes(shop)).toEqual(reply('It is ordered.'));
+    expect(stopped).toEqual({ error: expect.stringMatching(/^Order ord-1 is placed \(\$120\)\. /) });
+  }, 30_000);
+
+  it('for each order, when the model has asked for another one meanwhile', async () => {
+    const [look, ask] = PURCHASE.list.before;
+    const shop = await atTheCheckout('list', [look!, ask!, async () => (await shop.toTheCheckout(), look!), ask!, NO_CREDIT]);
+    const { id } = await sayYes(shop);
+    expect(await shop.answerTo('/api/confirm', { approved: true, id })).toEqual({ error: expect.stringMatching(/^Order ord-1 is placed \(\$120\)\. Order ord-2 is placed \(\$120\)\. /) });
+  }, 30_000);
+
+  it('but not in a fresh session, where that order is gone', async () => {
+    const shop = await atTheCheckout('list', [...PURCHASE.list.before, async () => (await shop.answerTo('/api/reset', {}), say('It is ordered.'))]);
+    expect(await sayYes(shop)).toEqual(reply('I have stopped here.'));
+  }, 30_000);
+});
+
+it('no reply tells of an order that no yes has led to, or that the model has had its say on', () => {
+  const orders = [{ id: 'ord-1', total: 1 }]; // the person has placed it on the page
+  const placed = createPlaced(() => orders, ['The end.']);
+  expect(placed.toldIn(reply('The end.'))).toEqual(reply('The end.'));
+  placed.yes();
+  orders.push({ id: 'ord-2', total: 2 });
+  expect(placed.toldIn(reply('It is ordered.'))).toEqual(reply('It is ordered.'));
+  expect(placed.toldIn(reply('The end.'))).toEqual(reply('The end.'));
+});

@@ -17,10 +17,10 @@ export const PURCHASE = {
 };
 
 /** The shop and the model end with the test. */
-export async function atTheCheckout(mode: keyof typeof PURCHASE, answers: Parameters<typeof openStandIn>[0]) {
+export async function atTheCheckout(mode: keyof typeof PURCHASE, answers: Parameters<typeof openStandIn>[0], settings: Parameters<typeof startShop>[2] = {}) {
   const model = await openStandIn(answers);
   onTestFinished(model.close);
-  const { port, stop } = await startShop(mode, model.url);
+  const { port, stop } = await startShop(mode, model.url, settings);
   onTestFinished(stop);
   const url = `http://localhost:${port}`;
   const answerTo = async (path: string, body?: object) => {
