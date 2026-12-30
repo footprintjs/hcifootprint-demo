@@ -11,6 +11,7 @@
     "serve": "tsx src/web/server.ts",
     "serve:mcp": "PORT=5178 HCI_MODE=mcp tsx src/web/server.ts",
     "serve:direct": "PORT=5179 HCI_MODE=direct tsx src/web/server.ts",
+    "serve:list": "PORT=5180 HCI_MODE=list tsx src/web/server.ts",
     "drift": "tsx src/drift/drift-demo.ts",
     "bench:pilot": "tsx bench/run.ts",
     "bench:report": "tsx bench/report.ts",
@@ -27,7 +28,7 @@
     "bench:repcost-report": "tsx bench/representation-report.ts"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
@@ -40,8 +41,10 @@
     "@anthropic-ai/sdk": "^0.110.0",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@yarflam/potion-base-8m": "^1.0.4",
-    "agentfootprint": "file:../../agentfootprint",
-    "agentthinkingui": "file:../../agentThinkingUI",
-    "hcifootprint": "file:../../hcifootprint"
+    "agentfootprint": "^22.5.0",
+    "agentthinkingui": "^0.33.0",
+    "footprintjs": "^17.0.0",
+    "foottrailjs": "^0.3.0",
+    "hcifootprint": "^5.7.0"
   }
 }

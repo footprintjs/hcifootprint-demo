@@ -513,11 +513,14 @@ export function createAssistant(session: Session, appMcp: AppMcp, options?: Assi
       return built;
     },
     async send(userMessage: string): Promise<TurnResult> {
+      approvals.clear(); // "Stop!" right after a yes takes it back, so whoever writes again is asked again
       const message =
         (transcript.length > 0 ? `Recent conversation:\n${transcript.slice(-6).join('\n')}\n\n` : '') +
         `User: ${userMessage}`;
       transcript.push(`User: ${userMessage}`);
       lastTask = userMessage;
+      // Who writes something in place of a yes has not said yes. The model hears the words, and can ask once more.
+      if (pausedCheckpoint !== null) return this.confirm(false, userMessage);
       think.clear(); // fresh trace per user message (the /debug view shows this turn)
       return settle(await agent.run({ message }));
     },
@@ -532,7 +535,11 @@ export function createAssistant(session: Session, appMcp: AppMcp, options?: Assi
       const answer = approved
         ? 'The user APPROVED. Retry that step with confirm: true now.'
         : `The user DECLINED${answerText ? `: "${answerText}"` : ''}. Do not fire it.`;
-      return settle(await agent.resume(checkpoint, answer));
+      try {
+        return settle(await agent.resume(checkpoint, answer));
+      } finally {
+        approvals.clear(); // a yes ends with this reply, used or not
+      }
     },
   };
 }

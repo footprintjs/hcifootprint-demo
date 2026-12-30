@@ -67,7 +67,7 @@ export const PAGE = /* html */ `<!doctype html>
   @media(max-width:820px){.hero .wrap{grid-template-columns:1fr}.heroart{display:none}}
 
   /* section shell */
-  .section{padding:34px 0 60px}
+  .section{padding-block:34px 60px}
   .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}
   .head h2{font:600 26px/1 var(--serif);margin:0}
   .head .sub{color:var(--muted);font-size:14px}
@@ -411,7 +411,7 @@ function productCard(d){
 }
 
 function setMode(m){
-  var el=$('mode'); el.textContent = m==='mcp' ? 'assistant: over MCP' : 'assistant: direct (no MCP)';
+  var el=$('mode'); el.textContent = m==='mcp' ? 'assistant: over MCP' : m==='list' ? 'assistant: on the one list' : 'assistant: direct (no MCP)';
   el.style.cssText='background:'+(m==='mcp'?'var(--wine)':'#555')+';color:#fff;padding:2px 9px;border-radius:999px;font-weight:600';
 }
 async function refresh(){
@@ -512,7 +512,7 @@ function renderTurn(turn){
     var box=el('div','confirm'); box.appendChild(el('div','q',turn.summary));
     var yes=el('button','yes','Approve'), no=el('button','no','Decline'); box.append(yes,no);
     $('log').appendChild(box); $('log').scrollTop=1e9;
-    var answer=async function(ok){ box.remove(); add('sys', ok?'✔ approved':'✘ declined'); renderTurn(await withStatus(function(){ return post('/api/confirm',{approved:ok}); })); refresh(); };
+    var answer=async function(ok){ box.remove(); add('sys', ok?'✔ approved':'✘ declined'); renderTurn(await withStatus(function(){ return post('/api/confirm',{approved:ok,id:turn.id}); })); refresh(); };
     yes.onclick=function(){ answer(true); }; no.onclick=function(){ answer(false); }; return;
   }
   if(turn.type==='lab'){
@@ -527,6 +527,7 @@ function renderTurn(turn){
 }
 $('f').onsubmit=async function(e){
   e.preventDefault(); var msg=$('m').value.trim(); if(!msg) return; $('m').value='';
+  $('log').querySelectorAll('.confirm').forEach(function(old){ old.remove(); }); // whoever writes in place of a yes has not said yes
   add('user',msg); var turn=await withStatus(function(){ return post('/api/chat',{message:msg}); });
   renderTurn(turn); refresh();
 };

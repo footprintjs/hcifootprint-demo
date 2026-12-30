@@ -27,5 +27,45 @@ npm run chat        # commit 3: the assistant
 # confirm> Place the order for 1 item ($120)? (yes/no)
 ```
 
+`npm run serve` opens the same shop as a web page, with the assistant beside it. It talks on your key, so no other computer
+and no other web page gets an answer from it.
+
+Neither `npm run chat` nor `npm run serve` has a limit in dollars. The shop on one list, below, has one.
+
 `/state` and `/brief` at the prompt show the live projected state and the agent's own
 session context. `.env` is gitignored; only `.env.template` is committed.
+
+## The same shop on one list
+
+```bash
+npm run serve:list      # http://localhost:5180, with Claude Haiku 5.5. After each start it may spend about MOST_DOLLARS (default 1).
+```
+
+Here the actions of the shop stand in one list ([FootTrail](https://github.com/footprintjs/foottrailjs)), for the person
+and the agent alike, and so does all that has happened. The page shows that on the left. `src/app` is untouched in this
+mode too.
+
+- The agent has two tools, `look` and `ask`, whatever the shop offers.
+- Before an order the shop asks the person by itself, in its own words: the dresses and the price. What the model sends
+  along is not in that question. A yes counts only for the question that the person has read, and only while things are as
+  it says: when the cart has changed meanwhile, nothing is ordered. Whoever writes something in place of a yes has not
+  said yes. (In the older modes the model writes the question, and a yes lets it place one order with whatever is in the
+  cart by then.)
+- When the person has done something in between, the agent is told of it before it can act. An order that the person has
+  placed on the page meanwhile is not placed again, also when they say yes to the agent's question afterwards.
+- The debugger (`/debug`) shows here too what the model has read and chosen. Its two extras that ask Claude on a click are
+  not there, as they would cost money beside the limit.
+
+| File | Its one job |
+|---|---|
+| `src/agent-layer/one-list.ts` | opens the list, puts the session's actions on it, and adds two of the shop's own: a lookup for the dresses on the screen, and the way back to them, which the session's map does not have. It also says when a press has changed nothing, as nobody would hear of its end otherwise |
+| `src/chatbot/list-agent.ts` | builds an AgentFootprint agent with the two tools |
+| `src/chatbot/list-assistant.ts` | carries the talk on, and stops where only the person can answer |
+| `src/chatbot/claude.ts`, `purse.ts` | the model, and what it has cost |
+| `src/web/clicks.ts`, `record.ts` | note a person's press, and show who has done what |
+| `src/web/own-page.ts` | tells the shop's own page from all other pages, and lets none of them show the shop in a frame. All modes use it |
+| `src/web/question.ts` | gives each question a name of its own, so that a yes comes in once, and only while that question is open. All modes use it |
+
+No test of this mode needs a key. `test/one-list.test.ts` and `test/clicks.test.ts` play the model. `test/purse.test.ts` and
+`test/question.test.ts` start the real server too, with a stand-in for Claude's service. `test/own-page.test.ts` starts it
+without one, as it asks Claude nothing.

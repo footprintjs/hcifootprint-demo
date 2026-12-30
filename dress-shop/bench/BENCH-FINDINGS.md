@@ -503,6 +503,24 @@ both runs are printed above. No paid arm was re-run: the recorded arms measured
 the app as it shipped, and re-labelling them under a new library would be a claim
 about runs that never happened.
 
+### Manifest hash change from the move to the published libraries
+
+`890981661a328c963fc6208f24ad0fbc9cc92669b196c8095566d3eee0a44c26`
+→ **`9a0b78c26c753afb2ca5bab07dd741a1e05ffaf679bac7ef90e83409a3639bc5`**
+
+**1 of 15 pinned sources moved**, and with it one line of the manifest body:
+
+| what moved | why | scenario delta |
+|---|---|---|
+| `bench/ablation/markers.ts` (pinned), `ablation.markerFields` | classifies the library's new `TransitionRecord.outcomeUnknown` as a marker: it says that nobody can know whether an action was done | none for a recorded arm — the library that they ran on did not have this field yet |
+
+Unmoved: every other pinned source, the graph spec hash, all fixture hashes and
+the mutation-corpus hash. The libraries under the bench DID move, from links to
+sibling checkouts (hcifootprint 2.x) to the published packages (hcifootprint
+5.7.0). The free drift study was run again on them, and all 57 rows came out as
+recorded. No paid arm was run again, so no recorded number of a paid arm says
+anything about the new versions.
+
 ---
 
 ## Library proposals — ALL THREE APPLIED
