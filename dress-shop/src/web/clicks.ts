@@ -24,8 +24,12 @@ const PAGE: Readonly<Record<string, string>> = { browseCatalog: 'catalog' };
 export function notePress(session: InteractionSession, method: string, args: Readonly<Record<string, unknown>> = {}): void {
   const { page = PAGE[method], ...payload } = args;
   const action = method === 'navigate' ? TAB[String(page)] : ACTION[method];
-  // `invoke: false`: the session writes down the press and runs nothing.
-  const isNoted = action !== undefined && session.fire(action, { source: 'user', invoke: false, ...(Object.keys(payload).length > 0 && { payload }) }).ok;
-  // The map has no action for the tab Home, for "Back", and for the dresses from another page. This says who has gone there.
-  if (!isNoted && page !== undefined) session.sync(String(page), { principal: 'user' });
+  // Asked first, and not tried out: what the session has to refuse is counted as a gap of the shop.
+  if (action !== undefined && session.explain(action).offeredOnThisNode) {
+    // `invoke: false`: the session writes down the press and runs nothing.
+    session.fire(action, { source: 'user', invoke: false, ...(Object.keys(payload).length > 0 && { payload }) });
+  } else if (page !== undefined) {
+    // The map has no action for the tab Home, for "Back", and for the dresses from another page. This says who has gone there.
+    session.sync(String(page), { principal: 'user' });
+  }
 }

@@ -74,14 +74,35 @@ describe("a person's press beside the one list", () => {
     expect(trail.state()).toMatchObject({ youAreOn: shop.state.page });
   });
 
-  it('stands in the list as the one of a person', async () => {
+  it('leaves no refusal among the gaps of the shop, from whichever page a tab is pressed', () => {
     const shop = new DressShop();
+    const session = connectShop(shop);
+    for (const from of ['home', 'catalog', 'product', 'cart', 'checkout', 'orders'] as const) {
+      for (const to of ['home', 'cart', 'orders', undefined] as const) {
+        shop.navigate(from);
+        if (to === undefined) {
+          notePress(session, 'browseCatalog');
+          shop.browseCatalog();
+        } else {
+          notePress(session, 'navigate', { page: to });
+          shop.navigate(to);
+        }
+        expect([from, to, session.node]).toEqual([from, to, shop.state.page]);
+      }
+    }
+    expect(session.gaps().filter(({ kind }) => kind === 'fire-rejected')).toEqual([]);
+  });
+
+  it('stands in the list as the one of a person, and runs once', async () => {
+    const [plain, shop] = [new DressShop(), new DressShop()];
     const session = connectShop(shop);
     const { trail } = openOneList(shop, session, async () => false);
     for (const [method, press, args] of PRESSES.slice(0, 10)) {
       notePress(session, method, args);
       press(shop);
+      press(plain);
       await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(shop.state).toEqual(plain.state);
     }
     const pressed = trail.steps().filter(({ by }) => by.kind === 'user');
     expect(pressed.map(({ action, ended }) => `${action} ${ended}`)).toEqual([
