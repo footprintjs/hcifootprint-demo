@@ -10,9 +10,6 @@ import { MODEL } from './claude.js';
 import { agentOnList } from './list-agent.js';
 
 const reply = (text: string): TurnResult => ({ type: 'reply', text });
-/** What the reply says when the model has not come to its end. */
-export const NO_ANSWER = 'The model has given no answer.';
-export const STOPPED = 'I have stopped here.';
 
 export function createListAssistant(open: (askPerson: AskPerson) => OneList, provider: LLMProvider) {
   let answer: ((yes: boolean) => void) | undefined;
@@ -34,9 +31,9 @@ export function createListAssistant(open: (askPerson: AskPerson) => OneList, pro
   async function talk(message: string, signal: AbortSignal): Promise<TurnResult> {
     try {
       const said = await (agent.checkpoint() ? agent.followUp(message, { env: { signal } }) : agent.run(message, { env: { signal } }));
-      return reply(String(said) || NO_ANSWER);
+      return reply(String(said) || 'The model has given no answer.');
     } catch (error) {
-      if (signal.aborted) return reply(STOPPED);
+      if (signal.aborted) return reply('I have stopped here.');
       throw error;
     }
   }

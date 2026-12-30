@@ -41,6 +41,14 @@ describe('the chat in the terminal, when somebody writes while the model is at w
     await chat.reads('"orderCount": 0');
   }, 30_000);
 
+  it('hears it during the first message too, and takes no command for talk', async () => {
+    const both = async () => (chat.write('/state\nWait'), await chat.reads('[the assistant is still at work'), say('Here I am.'));
+    const chat = await openChat([both]);
+    chat.write('Hello');
+    await chat.reads('assistant> Here I am.');
+    await chat.reads('[the assistant is still at work'); // once, for "Wait"
+  }, 30_000);
+
   it('begins no talk of its own with a line that comes when the model is not at work', async () => {
     const chat = await openChat([say('Here I am.')]);
     chat.write('/state\nHello');

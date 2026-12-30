@@ -527,12 +527,15 @@ function renderTurn(turn){
 }
 $('f').onsubmit=async function(e){
   e.preventDefault(); var msg=$('m').value.trim(); if(!msg) return; $('m').value='';
-  // Whoever writes in place of a yes has not said yes. A word for the lab is no part of the talk: the question stays open, and comes back.
+  // Whoever writes in place of a yes has not said yes. A word for the lab is no part of the talk: the question stays open, and comes back
+  // at the end, where the person looks. Not when a message sent meanwhile has taken it away.
   var cards=$('log').querySelectorAll('.confirm'), shown=$('log').querySelectorAll('.confirm:not([hidden])');
   shown.forEach(function(card){ card.hidden=true; });
   add('user',msg); var turn=await withStatus(function(){ return post('/api/chat',{message:msg}); });
-  if(turn.type==='lab') shown.forEach(function(card){ card.hidden=false; }); else cards.forEach(function(card){ card.remove(); });
-  renderTurn(turn); refresh();
+  renderTurn(turn);
+  if(turn.type!=='lab') cards.forEach(function(card){ card.remove(); });
+  else shown.forEach(function(card){ if(card.isConnected){ card.hidden=false; $('log').appendChild(card); $('log').scrollTop=1e9; } });
+  refresh();
 };
 
 /* ── graph health panel ── */

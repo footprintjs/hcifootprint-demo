@@ -1,5 +1,5 @@
 /**
- * The key is a secret. One job: keep it out of every error text, on the page and in the terminal.
+ * A key is a secret. One job: keep each one that stands in the environment out of the error texts, on the page and in the terminal.
  * A key that cannot be sent, for example with a line break inside, is quoted in full by the library that refuses it.
  */
 import { format } from 'node:util';
@@ -16,8 +16,9 @@ export function withoutKey(text: string, key: string): string {
   return parts.length ? text.replace(new RegExp(parts.join(CHANGED.source), 'gu'), '(the key)') : text;
 }
 
-/** The same for each key that this program may have. */
-export const withoutKeys = (text: string): string => PLACES.reduce((told, place) => withoutKey(told, process.env[place] ?? ''), text);
+/** The same for each key that this program may have. The longest first: a short one, such as an "x" for a test, can be a piece of it. */
+export const withoutKeys = (text: string): string =>
+  PLACES.map((place) => process.env[place] ?? '').sort((a, b) => b.length - a.length).reduce((told, key) => withoutKey(told, key), text);
 
 /** The libraries write their errors into the terminal by themselves. From here on these come through the function above, too. */
 export function keepKeysOutOfTerminal(): void {

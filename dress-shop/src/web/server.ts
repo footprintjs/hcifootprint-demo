@@ -28,9 +28,9 @@ import { createFeatureLab } from '../action-layer/scenes.js';
 import { loadDotEnv } from '../chatbot/env.js';
 import { createAssistant } from '../chatbot/assistant.js';
 import type { Assistant, TurnResult } from '../chatbot/assistant.js';
-import { claude, limitReached, paidFrom } from '../chatbot/claude.js';
+import { claude, paidFrom } from '../chatbot/claude.js';
 import { keepKeysOutOfTerminal, withoutKeys } from '../chatbot/key.js';
-import { createListAssistant, NO_ANSWER, STOPPED } from '../chatbot/list-assistant.js';
+import { createListAssistant } from '../chatbot/list-assistant.js';
 import { createPurse } from '../chatbot/purse.js';
 import { notePress } from './clicks.js';
 import { isFromHere, NOT_IN_A_FOREIGN_FRAME } from './own-page.js';
@@ -51,8 +51,6 @@ keepKeysOutOfTerminal();
 // session does not fill the purse again.
 const MODE: 'mcp' | 'direct' | 'list' = process.env['HCI_MODE'] === 'list' ? 'list' : process.env['HCI_MODE'] === 'direct' ? 'direct' : 'mcp';
 const purse = createPurse(Number(process.env['MOST_DOLLARS'] ?? 1));
-// What a reply says when it has ended before the model was through. The older modes show an empty one, when the model gives no answer.
-const EARLY = [STOPPED, NO_ANSWER, limitReached(purse), ''];
 
 // Serve the LOCAL AgentThinkingUI build (not the CDN) so the debugger uses our
 // hardened proxy behavior + works offline. Read once at boot.
@@ -84,7 +82,7 @@ interface Live {
   close(): Promise<void>;
   assistant: Pick<Assistant, 'send' | 'confirm' | 'awaitingConfirmation'> & Partial<Pick<Assistant, 'trace'>>;
   questions: ReturnType<typeof createQuestions>;
-  /** Which orders a yes has led to, for a reply that ends before the model has told of them. */
+  /** Which orders a yes has led to, for a reply that does not name them. */
   placed: ReturnType<typeof createPlaced>;
   /** Who has done what, on the one list. The other modes have none. */
   happened?(): ReturnType<typeof happenedIn>;
@@ -97,7 +95,7 @@ async function buildLive(): Promise<Live> {
   const shop = new DressShop();
   const session = connectShop(shop);
   const questions = createQuestions();
-  const placed = createPlaced(() => shop.state.orders, EARLY);
+  const placed = createPlaced(() => shop.state.orders);
   if (MODE === 'list') {
     const assistant = createListAssistant((askPerson) => openOneList(shop, session, askPerson), paidFrom(purse, claude()));
     return { shop, session, assistant, questions, placed, happened: () => happenedIn(assistant.trail), close: async () => assistant.close(), lab: createFeatureLab(shop) };

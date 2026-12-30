@@ -1,7 +1,7 @@
 /** No error text shows the key, whatever is in it: neither on the page nor in the terminal. */
 import { inspect } from 'node:util';
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { withoutKey } from '../src/chatbot/key.js';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { keepKeysOutOfTerminal, withoutKey, withoutKeys } from '../src/chatbot/key.js';
 import { startChat, startShop } from './real-shop.js';
 
 vi.spyOn(process.stderr, 'write').mockReturnValue(true); // the errors here are wanted, and long: they need not fill the log of the tests
@@ -35,6 +35,28 @@ describe('an error text', () => {
     const text = (key: string) => `The line\n  is "${key}".\\n\n    at here`;
     expect(withoutKey(text('A\nB'), 'A\nB')).toBe(text('(the key)'));
     for (const key of ['', ' \n']) expect(withoutKey(text('A\nB'), key)).toBe(text('A\nB'));
+  });
+});
+
+describe('of the keys that stand in the environment', () => {
+  const PLACES = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'OPENAI_API_KEY'];
+  afterEach(() => void vi.unstubAllEnvs());
+
+  it.each(PLACES)('none is shown, also when another one is a piece of it: %s', (place) => {
+    for (const each of PLACES) vi.stubEnv(each, each === place ? 'sk-ant-FIRSTx\nSECOND' : 'x');
+    expect(withoutKeys('"sk-ant-FIRSTx\nSECOND" is an invalid header value.')).toBe('"(the key)" is an invalid header value.');
+  });
+
+  it('none is in what the libraries write into the terminal', () => {
+    const seen: string[] = [], { error, warn } = console;
+    onTestFinished(() => void Object.assign(console, { error, warn }));
+    console.error = console.warn = (text: string) => void seen.push(text);
+    vi.stubEnv('ANTHROPIC_API_KEY', KEYS['with a line break inside']);
+    keepKeysOutOfTerminal();
+    console.error('It is broken:', new Error(KEYS['with a line break inside']));
+    console.warn({ again: KEYS['with a line break inside'] });
+    expect(seen).toEqual([expect.stringMatching(/^It is broken: Error: \(the key\)/), expect.stringContaining('(the key)')]);
+    expect(seen.join()).not.toMatch(/FIRST|SECOND/);
   });
 });
 
