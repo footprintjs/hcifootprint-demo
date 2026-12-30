@@ -1,8 +1,7 @@
 /** A yes counts for the question that the person has read, and for no other one. In all modes, through the real server. */
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createQuestions } from '../src/web/question.js';
-import { startShop } from './real-shop.js';
-import { openStandIn, type Block } from './stand-in.js';
+import { atTheCheckout, MAY_I, ORDER, PURCHASE, say } from './at-the-checkout.js';
 
 describe('an answer to a question', () => {
   const PLACE = { type: 'confirm', question: { affordanceId: '', summary: 'Place the order?' } } as const;
@@ -36,35 +35,12 @@ describe('an answer to a question', () => {
 });
 
 describe('the real server', () => {
-  const call = (name: string, input: object = {}): Block => ({ type: 'tool_use', name, input });
-  const say = (text: string): Block => ({ type: 'text', text });
-  const MAY_I = call('request_confirmation', { affordanceId: 'checkout.place-order', summary: 'Place the order?' });
-  const ORDER = call('do_action', { action: 'checkout.place-order', confirm: true });
-  const open: (() => void)[] = [];
-  afterEach(() => open.splice(0).forEach((close) => close()));
-
-  /** The shop with one dress at the checkout, and a model that plays these answers. */
-  async function atTheCheckout(mode: 'list' | 'direct', answers: Parameters<typeof openStandIn>[0]) {
-    const model = await openStandIn(answers);
-    open.push(model.close);
-    const { port, stop } = await startShop(mode, model.url);
-    open.push(stop);
-    const answerTo = async (path: string, body?: object) => {
-      const response = await fetch(`http://localhost:${port}${path}`, body && { method: 'POST', body: JSON.stringify(body) });
-      return (await response.json()) as Record<string, unknown>;
-    };
-    const toTheCheckout = async () => {
-      for (const [method, args] of [['browseCatalog'], ['openDress', { dressId: 'd3' }], ['addToCart'], ['openCart'], ['checkout']]) await answerTo('/api/app', { method, args });
-    };
-    await toTheCheckout();
-    return { model, answerTo, toTheCheckout };
-  }
-
   /** The last number: how many orders there are after the yes. The second stand-in only asks, and orders nothing itself. */
   it.each([
-    ['on the one list', 'list', [call('look'), call('ask', { action: 'checkout.place-order', input: {} })], 1],
-    ['with a tool for each skill', 'direct', [MAY_I], 0],
-  ] as const)('takes a yes for the question that is open, and for no other: %s', async (_way, mode, asks, orders) => {
+    ['on the one list', 'list', 1],
+    ['with a tool for each skill', 'direct', 0],
+  ] as const)('takes a yes for the question that is open, and for no other: %s', async (_way, mode, orders) => {
+    const { before: asks } = PURCHASE[mode];
     const { model, answerTo } = await atTheCheckout(mode, [...asks, ...asks, say('Thank you.')]);
     const first = await answerTo('/api/chat', { message: 'Order it.' });
     const second = await answerTo('/api/chat', { message: 'Wait a moment. Now order it.' });

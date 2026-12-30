@@ -68,4 +68,5 @@ mode too.
 
 No test of this mode needs a key. `test/one-list.test.ts` and `test/clicks.test.ts` play the model. `test/purse.test.ts` and
 `test/question.test.ts` start the real server too, with a stand-in for Claude's service. `test/own-page.test.ts` starts it
-without one, as it asks Claude nothing.
+without one, as it asks Claude nothing. `test/page.test.ts` uses the page in Google Chrome. Where there is no Chrome it is
+skipped, but not on GitHub.
