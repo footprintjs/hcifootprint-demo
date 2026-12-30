@@ -104,12 +104,15 @@ describe('the real server', () => {
     expect(await shop.answerTo('/api/view')).toMatchObject({ orders: [{ total: 120 }], cart: [{ price: 120 }] });
   }, 30_000);
 
-  it('keeps a yes while the model is at work, also when the person writes something too early', async () => {
-    let early: Record<string, unknown> = {};
-    const shop = await atTheCheckout('direct', [MAY_I, async () => ((early = await shop.answerTo('/api/chat', { message: 'Thank you!' })), ORDER), say('It is ordered.')]);
-    const { id } = await shop.answerTo('/api/chat', { message: 'Order it.' });
-    expect(await shop.answerTo('/api/confirm', { approved: true, id })).toEqual({ type: 'reply', text: 'It is ordered.' });
-    expect(early).toHaveProperty('error');
+  it('takes a yes back when the person writes "Stop!" before the model has used it, with a tool for each skill too', async () => {
+    let stopped: Record<string, unknown> = {};
+    const shop = await atTheCheckout('direct', [MAY_I, async () => ((stopped = await shop.answerTo('/api/chat', { message: 'Stop!' })), ORDER), MAY_I, ORDER, say('It is ordered.')]);
+    const first = await shop.answerTo('/api/chat', { message: 'Order it.' });
+    const second = await shop.answerTo('/api/confirm', { approved: true, id: first['id'] });
+    expect(stopped).toHaveProperty('error'); // the model is still at work, so nobody answers that message
+    expect(second).toEqual({ ...first, id: expect.any(String) }); // the model has to ask once more
+    expect((await shop.answerTo('/api/view'))['orders']).toEqual([]);
+    expect(await shop.answerTo('/api/confirm', { approved: true, id: second['id'] })).toEqual({ type: 'reply', text: 'It is ordered.' });
     expect((await shop.answerTo('/api/view'))['orders']).toHaveLength(1);
   }, 30_000);
 });

@@ -67,7 +67,7 @@ export const PAGE = /* html */ `<!doctype html>
   @media(max-width:820px){.hero .wrap{grid-template-columns:1fr}.heroart{display:none}}
 
   /* section shell */
-  .section{padding:34px 0 60px}
+  .section{padding-block:34px 60px}
   .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}
   .head h2{font:600 26px/1 var(--serif);margin:0}
   .head .sub{color:var(--muted);font-size:14px}

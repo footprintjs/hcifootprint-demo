@@ -8,8 +8,12 @@ import type { StepRow, Trail } from 'foottrailjs';
 
 const LATEST = 40;
 
-/** What was sent along. Not beside a yes: the question did not hold it, so nobody has said yes to it. */
-function sentWith({ input, approved }: StepRow): string {
+/** Words for what happens beside the shop's own actions. */
+const WORDS: Readonly<Record<string, string>> = { joined: 'Open the shop', navigation: 'Go to a page' };
+
+/** Which page, or what was sent along. Not beside a yes: the question did not hold it, so nobody has said yes to it. */
+function sentWith({ action, about, input, approved }: StepRow): string {
+  if (action === 'navigation') return (about as { readonly page: string }).page;
   const { payload } = (input ?? {}) as { payload?: unknown };
   return approved === undefined && typeof payload === 'object' ? Object.values(payload ?? {}).join(', ') : '';
 }
@@ -17,7 +21,7 @@ function sentWith({ input, approved }: StepRow): string {
 /** The latest steps of the list, as the panel shows them. */
 export const happenedIn = (trail: Pick<Trail, 'steps'>) =>
   trail.steps().slice(-LATEST).map((step) => ({
-    what: step.does ?? step.action,
+    what: step.does ?? WORDS[step.action] ?? step.action,
     with: sentWith(step),
     by: step.by.kind,
     approvedBy: step.approved?.kind,
