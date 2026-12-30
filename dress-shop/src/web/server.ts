@@ -7,6 +7,8 @@
  *   POST /api/chat     → { message } → a reply, or a confirmation request
  *   POST /api/confirm  → { approved, id } → resumes the paused agent run, when `id` is the one of its question
  *   GET  /api/inspect  → live projected state, cursor, and the gap ledger
+ * The /api addresses answer the shop's own pages and programs on this computer (curl), but not the address line of a browser.
+ * See own-page.ts.
  *
  * Run: npm run serve   (reads .env for ANTHROPIC_API_KEY)
  */
@@ -27,16 +29,19 @@ import { loadDotEnv } from '../chatbot/env.js';
 import { createAssistant } from '../chatbot/assistant.js';
 import type { Assistant, TurnResult } from '../chatbot/assistant.js';
 import { claude, paidFrom } from '../chatbot/claude.js';
+import { keepKeysOutOfTerminal, withoutKeys } from '../chatbot/key.js';
 import { createListAssistant } from '../chatbot/list-assistant.js';
 import { createPurse } from '../chatbot/purse.js';
 import { notePress } from './clicks.js';
 import { isFromHere, NOT_IN_A_FOREIGN_FRAME } from './own-page.js';
 import { PAGE } from './page.js';
+import { createPlaced } from './placed.js';
 import { createQuestions } from './question.js';
 import { happenedIn, withRecord } from './record.js';
 import { debugPage } from './debug-page.js';
 
 loadDotEnv();
+keepKeysOutOfTerminal();
 
 // HCI_MODE=direct → the assistant calls the session in-process; anything else
 // (default) → it drives the session over a REAL MCP connection (see mcp-bridge).
@@ -77,6 +82,8 @@ interface Live {
   close(): Promise<void>;
   assistant: Pick<Assistant, 'send' | 'confirm' | 'awaitingConfirmation'> & Partial<Pick<Assistant, 'trace'>>;
   questions: ReturnType<typeof createQuestions>;
+  /** Which orders a yes has led to, for a reply that does not name them. */
+  placed: ReturnType<typeof createPlaced>;
   /** Who has done what, on the one list. The other modes have none. */
   happened?(): ReturnType<typeof happenedIn>;
   /** The action-protocol feature lab + its request desk — fresh per session,
@@ -88,9 +95,10 @@ async function buildLive(): Promise<Live> {
   const shop = new DressShop();
   const session = connectShop(shop);
   const questions = createQuestions();
+  const placed = createPlaced(() => shop.state.orders);
   if (MODE === 'list') {
     const assistant = createListAssistant((askPerson) => openOneList(shop, session, askPerson), paidFrom(purse, claude()));
-    return { shop, session, assistant, questions, happened: () => happenedIn(assistant.trail), close: async () => assistant.close(), lab: createFeatureLab(shop) };
+    return { shop, session, assistant, questions, placed, happened: () => happenedIn(assistant.trail), close: async () => assistant.close(), lab: createFeatureLab(shop) };
   }
   const appMcp = MODE === 'mcp' ? await connectOverMcp(session) : connectDirect(session);
   const assistant = createAssistant(session, appMcp, {
@@ -100,7 +108,7 @@ async function buildLive(): Promise<Live> {
       if (activity.length > 24) activity.shift();
     },
   });
-  return { shop, session, close: () => appMcp.close(), assistant, questions, lab: createFeatureLab(shop) };
+  return { shop, session, close: () => appMcp.close(), assistant, questions, placed, lab: createFeatureLab(shop) };
 }
 
 let live = await buildLive();
@@ -123,17 +131,20 @@ async function readBody(req: http.IncomingMessage): Promise<Record<string, unkno
   return raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
 }
 
+/** Every answer leaves here, so no error text gets past without a look for the key. */
 function send(res: http.ServerResponse, status: number, body: unknown, type = 'application/json'): void {
-  const payload = type === 'application/json' ? JSON.stringify(body) : String(body);
+  const safe = (name: string, value: unknown) => (name === 'error' && typeof value === 'string' ? withoutKeys(value) : value);
+  const payload = type === 'application/json' ? JSON.stringify(body, safe) : String(body);
   res.writeHead(status, { 'content-type': type, ...NOT_IN_A_FOREIGN_FRAME });
   res.end(payload);
 }
 
 const server = http.createServer((req, res) => {
   void (async () => {
+    let untold = () => ''; // stands before the text of an error, when it is one that ends a reply
     try {
       if (!isFromHere(req)) return send(res, 403, { error: 'Only the page of the shop itself may do this.' });
-      const { shop, session, assistant, lab, questions } = live; // the current instance for this request
+      const { shop, session, assistant, lab, questions, placed } = live; // the current instance for this request
       if (req.method === 'GET' && req.url === '/') {
         return send(res, 200, MODE === 'list' ? withRecord(PAGE) : PAGE, 'text/html; charset=utf-8');
       }
@@ -219,6 +230,7 @@ const server = http.createServer((req, res) => {
         const old = live;
         live = await buildLive();
         activity = [];
+        old.placed.take(); // its orders are gone with it
         await old.close().catch(() => undefined);
         return send(res, 200, { ok: true });
       }
@@ -289,7 +301,7 @@ const server = http.createServer((req, res) => {
             case 'addToCart': shop.addToCart(); break;
             case 'openCart': shop.openCart(); break;
             case 'checkout': shop.checkout(); break;
-            case 'placeOrder': shop.placeOrder(); break;
+            case 'placeOrder': placed.byPerson(shop.placeOrder()); break;
             case 'openOrders': shop.openOrders(); break;
             case 'checkOrderStatus': shop.checkOrderStatus(String(args?.['orderId'] ?? '')); break;
             case 'navigate': shop.navigate(String(args?.['page'] ?? 'home') as Parameters<typeof shop.navigate>[0]); break;
@@ -342,19 +354,23 @@ const server = http.createServer((req, res) => {
           });
         }
         questions.drop();
-        return send(res, 200, questions.show(await withActivity(() => assistant.send(message))));
+        untold = placed.take;
+        return send(res, 200, questions.show(placed.toldIn(await withActivity(() => assistant.send(message)))));
       }
       if (req.method === 'POST' && req.url === '/api/confirm') {
         const { approved, id } = await readBody(req);
         const instead = questions.take(id);
-        return send(res, 200, instead ?? questions.show(await withActivity(() => assistant.confirm(approved === true))));
+        if (instead) return send(res, 200, instead);
+        untold = placed.take;
+        if (approved === true) placed.yes();
+        return send(res, 200, questions.show(placed.toldIn(await withActivity(() => assistant.confirm(approved === true)))));
       }
       send(res, 404, { error: 'not found' });
     } catch (error) {
       const message = String(error);
       const credProblem = /api key|authentication|401/i.test(message);
       send(res, credProblem ? 401 : 500, {
-        error: credProblem ? 'No usable Claude API key — put ANTHROPIC_API_KEY in dress-shop/.env.' : message,
+        error: untold() + (credProblem ? 'No usable Claude API key — put ANTHROPIC_API_KEY in dress-shop/.env.' : message),
       });
     }
   })();

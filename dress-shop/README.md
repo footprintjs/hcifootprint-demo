@@ -28,7 +28,8 @@ npm run chat        # commit 3: the assistant
 ```
 
 `npm run serve` opens the same shop as a web page, with the assistant beside it. It talks on your key, so no other computer
-and no other web page gets an answer from it.
+and no other web page gets an answer from it. Its `/api` addresses answer the shop's own pages and programs on this computer
+(`curl http://localhost:5178/api/inspect`), but not the address line of a browser.
 
 Neither `npm run chat` nor `npm run serve` has a limit in dollars. The shop on one list, below, has one.
 
@@ -62,10 +63,13 @@ mode too.
 | `src/chatbot/list-agent.ts` | builds an AgentFootprint agent with the two tools |
 | `src/chatbot/list-assistant.ts` | carries the talk on, and stops where only the person can answer |
 | `src/chatbot/claude.ts`, `purse.ts` | the model, and what it has cost |
+| `src/chatbot/key.ts` | keeps `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `OPENAI_API_KEY` out of the error texts, on the page and in the terminal. All modes use it |
 | `src/web/clicks.ts`, `record.ts` | note a person's press, and show who has done what |
 | `src/web/own-page.ts` | tells the shop's own page from all other pages, and lets none of them show the shop in a frame. All modes use it |
 | `src/web/question.ts` | gives each question a name of its own, so that a yes comes in once, and only while that question is open. All modes use it |
+| `src/web/placed.ts` | says on the page that an order is placed, when the reply after a yes does not name it. All modes use it |
 
-No test of this mode needs a key. `test/one-list.test.ts` and `test/clicks.test.ts` play the model. `test/purse.test.ts` and
-`test/question.test.ts` start the real server too, with a stand-in for Claude's service. `test/own-page.test.ts` starts it
-without one, as it asks Claude nothing.
+No test of this mode needs a key. `test/one-list.test.ts` and `test/clicks.test.ts` play the model. `test/purse.test.ts`,
+`test/question.test.ts` and `test/placed.test.ts` start the real server too, with a stand-in for Claude's service.
+`test/own-page.test.ts` and `test/key.test.ts` start it without one, as nothing of theirs reaches Claude. `test/page.test.ts`
+uses the page in Google Chrome. Where there is no Chrome it is skipped, but not on GitHub.

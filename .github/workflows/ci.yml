@@ -31,7 +31,11 @@ jobs:
       # Tests only — never the bench pilot/scale scripts (they call a paid
       # API). The browser smoke test (bench/ax-tree.test.ts) skips itself
       # when the pinned chromium headless shell is absent, as it is here —
-      # do not install browsers on the runner.
+      # do not install browsers on the runner. The test of the page itself
+      # (test/page.test.ts) takes the Google Chrome that the runner comes
+      # with, and fails without one, so a green check has seen the page.
+      # It can also go red when that Chrome has become too new for
+      # playwright-core, which the benchmark holds at one version.
       - name: Test
         working-directory: dress-shop
         run: npm test
