@@ -7,6 +7,7 @@ const call = (name: string, input: object = {}): Block => ({ type: 'tool_use', n
 export const say = (text: string): Block => ({ type: 'text', text });
 
 /** With a tool for each skill the model asks the person itself, and orders after a yes. */
+export const act = (action: string, input?: object) => call('do_action', { action, ...(input && { input }) });
 export const MAY_I = call('request_confirmation', { affordanceId: 'checkout.place-order', summary: 'Place the order?' });
 export const ORDER = call('do_action', { action: 'checkout.place-order', confirm: true });
 

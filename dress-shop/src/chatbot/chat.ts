@@ -11,7 +11,7 @@ import { connectOverMcp } from '../agent-layer/mcp-bridge.js';
 import { createFeatureLab } from '../action-layer/scenes.js';
 import { loadDotEnv } from './env.js';
 import { keepKeysOutOfTerminal } from './key.js';
-import { createAssistant } from './assistant.js';
+import { createAssistant, type TurnResult } from './assistant.js';
 
 /**
  * The HITL request loop: the chat hands the conversation to a live request
@@ -55,6 +55,20 @@ async function main(): Promise<void> {
   const assistant = createAssistant(session, await connectOverMcp(session)); // driven over MCP
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 
+  let atWork = false;
+  const working = (turn: Promise<TurnResult>) => {
+    atWork = true;
+    return turn.finally(() => (atWork = false));
+  };
+  // A line that nobody has asked for comes in here. While the assistant is at work it counts as on the page: "Stop!" takes back a
+  // yes that is not used yet. The commands are no talk. Two lines can come in one piece, and the work on the first begins after both.
+  rl.on('line', (line) => setImmediate(() => {
+    if (!atWork || !line.trim() || /^\s*[/[]/.test(line)) return;
+    assistant.send(line.trim()).catch(() =>
+      console.log('  [the assistant is still at work, and reads this with your next message. A yes that it has not used yet no longer counts]'),
+    );
+  }));
+
   const lab = createFeatureLab(shop);
 
   session.onGap((gap) =>
@@ -87,11 +101,11 @@ async function main(): Promise<void> {
       continue;
     }
 
-    let turn = await assistant.send(line);
+    let turn = await working(assistant.send(line));
     while (turn.type === 'confirm') {
       const answer = (await rl.question(`confirm> ${turn.question.summary} (yes/no) `)).trim().toLowerCase();
       const approved = answer === 'y' || answer === 'yes';
-      turn = await assistant.confirm(approved, answer);
+      turn = await working(assistant.confirm(approved, answer));
     }
     console.log(`assistant> ${turn.text}`);
   }
